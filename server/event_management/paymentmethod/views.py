@@ -237,8 +237,7 @@ class StripeWebhookView(APIView):
             return HttpResponse("Invalid webhook", status=400)
         payload = _stripe_data(event)
         event_type = payload.get("type")
-        # Only Checkout Session lifecycle events can change a CheckoutOrder.
-        # Other Stripe events (for example charge.succeeded) are acknowledged.
+        
         handled_events = {
             "checkout.session.completed",
             "checkout.session.expired",

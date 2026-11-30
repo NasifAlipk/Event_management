@@ -1,13 +1,11 @@
 import { useEffect, useState } from "react";
 import { CheckCircle2, Clock3, XCircle } from "lucide-react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
-
 import ExploreLayout from "../../components/layout/Explore/Layout";
 import { checkoutApi } from "../../services/checkout";
 import DigitalTicket from "./DigitalTicket";
 import { ticketsApi } from "../../services/tickets";
 import { walletApi } from "../../services/wallet";
-
 
 export default function PaymentResult() {
   const location = useLocation();
@@ -15,6 +13,7 @@ export default function PaymentResult() {
   const [status, setStatus] = useState(
     location.pathname.endsWith("cancelled") ? "CANCELLED" : "PENDING"
   );
+  
   const [ticket, setTicket] = useState(null);
   const [ticketCount, setTicketCount] = useState(1);
   const [showTicket, setShowTicket] = useState(false);
