@@ -189,7 +189,6 @@ class StripeSessionStatusView(APIView):
 
 
 def _reserve_capacity(order):
-    """Atomically consume the purchased quantities from the event stock."""
     event = Event.objects.select_for_update().get(pk=order.event_id)
     quantities = {
         "regular_quantity": order.regular_quantity,
