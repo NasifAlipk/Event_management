@@ -19,7 +19,7 @@ const formatTime = (value) => {
       }).format(new Date(2000, 0, 1, hours, minutes));
 };
 
-function BookingCard({ booking, onMore, onQr, onCancel }) {
+export function BookingCard({ booking, onMore, onQr, onCancel }) {
   const ticket = booking.ticket;
 
   return (
