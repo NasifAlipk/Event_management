@@ -19,6 +19,7 @@ import GlobalProfile from "../../pages/home/GlobalProfile.jsx";
 import HomeEntry from "../../pages/home/HomeEntry.jsx";
 import UserWallet from "../../pages/wallet/UserWallet.jsx";
 import MyTickets from "../../pages/MyTickets/MyTickets.jsx";
+import SubscriptionCheckout from "../../pages/subscription/SubscriptionCheckout.jsx";
 
 export const userRoutes = [
   <Route key="home" path="/home" element={<HomeEntry />} />,
@@ -40,6 +41,7 @@ export const userRoutes = [
         <Route path="/organizer-dashboard" element={<OrganizerDashboard />} />
         <Route path="/profile" element={<GlobalProfile />} />
         <Route path="/my-tickets" element={<MyTickets />} />
+        <Route path="/subscription/checkout" element={<SubscriptionCheckout />} />
         <Route path="/wallet" element={<UserWallet />} />
         <Route path="/apply-organizer" element={<OrganizerApplication />} />
       </Route>

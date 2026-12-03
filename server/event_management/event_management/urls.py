@@ -18,6 +18,7 @@ urlpatterns = [
     path('api/tickets/', include('ticket.urls')),
     path('api/profile/', include('profile.urls')),
     path('api/wallet/', include('wallet.urls')),
+    path('api/subscriptions/', include('subscription.urls')),
     path('api/finance/', include('finance.urls')),
 ]
 
