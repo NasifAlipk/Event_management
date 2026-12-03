@@ -18,6 +18,7 @@ export default function SubscriptionCheckout() {
   const [paying, setPaying] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [cancelled] = useState(params.get("cancelled") === "1");
 
   useEffect(() => {
     subscriptionApi
@@ -62,9 +63,22 @@ export default function SubscriptionCheckout() {
         `Subscription activated successfully. Your ${data.subscription.plan.name} plan is active.`
       );
       setQuote((current) => ({ ...current, wallet_balance: data.wallet_balance }));
+      window.setTimeout(() => window.location.assign("/home"), 900);
     } catch (requestError) {
       setError(requestError.response?.data?.detail || "Unable to complete wallet payment.");
     } finally {
+      setPaying(false);
+    }
+  };
+
+  const payStripe = async () => {
+    setPaying(true);
+    setError("");
+    try {
+      const { data } = await subscriptionApi.payStripe({ plan: planCode });
+      window.location.assign(data.checkout_url);
+    } catch (requestError) {
+      setError(requestError.response?.data?.detail || "Unable to start Stripe checkout.");
       setPaying(false);
     }
   };
@@ -195,6 +209,7 @@ export default function SubscriptionCheckout() {
                     {message}
                   </p>
                 )}
+                {cancelled && <p className="mt-5 rounded-lg border border-amber-400/30 bg-amber-400/10 p-3 text-sm text-amber-200">Stripe checkout was cancelled. No subscription was activated.</p>}
                 <button
                   type="button"
                   disabled={
@@ -202,14 +217,7 @@ export default function SubscriptionCheckout() {
                     (method === "WALLET" &&
                       Number(quote?.wallet_balance || 0) < Number(quote?.pricing?.total || 0))
                   }
-                  onClick={
-                    method === "WALLET"
-                      ? payWallet
-                      : () =>
-                          setMessage(
-                            "Stripe is currently a demonstration option and no payment was processed."
-                          )
-                  }
+                  onClick={method === "WALLET" ? payWallet : payStripe}
                   className="mt-7 flex w-full items-center justify-center gap-2 rounded-xl bg-[#00e692] px-5 py-4 font-semibold text-black disabled:cursor-not-allowed disabled:bg-slate-600 disabled:text-slate-300"
                 >
                   {paying ? "Processing..." : "Proceed to Pay"}

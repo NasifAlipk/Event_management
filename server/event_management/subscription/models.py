@@ -43,11 +43,15 @@ class UserSubscription(models.Model):
 
 
 class SubscriptionPayment(models.Model):
-    subscription = models.OneToOneField(UserSubscription, on_delete=models.PROTECT, related_name="payment")
+    subscription = models.OneToOneField(UserSubscription, on_delete=models.PROTECT, related_name="payment", null=True, blank=True)
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     plan = models.ForeignKey(SubscriptionPlan, on_delete=models.PROTECT)
     payment_method = models.CharField(max_length=20)
     amount = models.DecimalField(max_digits=12, decimal_places=2)
+    tax_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     status = models.CharField(max_length=20, default="PAID")
     reference = models.CharField(max_length=120, unique=True)
+    stripe_session_id = models.CharField(max_length=255, unique=True, null=True, blank=True)
+    stripe_payment_intent = models.CharField(max_length=255, blank=True, default="")
+    currency = models.CharField(max_length=3, default="INR")
     created_at = models.DateTimeField(auto_now_add=True)

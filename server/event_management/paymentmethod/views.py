@@ -253,6 +253,11 @@ class StripeWebhookView(APIView):
             return HttpResponse(status=200)
 
         session = _stripe_data((payload.get("data") or {}).get("object"))
+        metadata = session.get("metadata") or {}
+        if metadata.get("payment_type") == "SUBSCRIPTION":
+            from subscription.services import handle_stripe_subscription_event
+            handle_stripe_subscription_event(event_type, session)
+            return HttpResponse(status=200)
         order_id = (session.get("metadata") or {}).get("order_id")
         if not order_id:
             return HttpResponse(status=200)
