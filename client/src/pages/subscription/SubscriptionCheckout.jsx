@@ -23,9 +23,9 @@ export default function SubscriptionCheckout() {
     subscriptionApi
       .plans()
       .then(({ data }) => {
-        const available = data.plans || [];
+        const available = (data.plans || []).filter((plan) => ["vip", "premium"].includes(plan.code));
         setPlans(available);
-        setPlanCode(requestedPlan || available[0]?.code || "");
+        setPlanCode(available.some((plan) => plan.code === requestedPlan) ? requestedPlan : available[0]?.code || "");
       })
       .catch(() => setError("Unable to load subscription plans."))
       .finally(() => setLoading(false));
@@ -72,7 +72,7 @@ export default function SubscriptionCheckout() {
   if (loading) {
     return (
       <ExploreLayout>
-        <main className="grid min-h-screen place-items-center bg-[#061512] pt-20 text-slate-300">
+        <main className="grid min-h-screen place-items-center bg-[#080d12] pt-20 text-slate-300">
           Loading subscription checkout...
         </main>
       </ExploreLayout>
@@ -81,10 +81,10 @@ export default function SubscriptionCheckout() {
 
   return (
     <ExploreLayout>
-      <main className="min-h-screen bg-[#061512] px-4 pb-16 pt-24 text-white sm:px-8">
+      <main className="min-h-screen bg-[#080d12] px-4 pb-16 pt-24 text-white sm:px-8">
         <div className="mx-auto grid max-w-7xl gap-5 xl:grid-cols-[1.6fr_.8fr]">
           <div className="space-y-5">
-            <section className="rounded-3xl border border-[#00f5a0]/40 bg-[#08251d] p-6 sm:p-8">
+            <section className="rounded-3xl border border-white/10 bg-[#101820] p-6 shadow-2xl shadow-black/20 sm:p-8">
               <div className="flex items-center gap-4">
                 <CreditCard className="text-[#00f5a0]" size={34} />
                 <div>
@@ -112,7 +112,7 @@ export default function SubscriptionCheckout() {
               </div>
             </section>
 
-            <section className="rounded-3xl border border-[#00f5a0]/40 bg-[#08251d] p-6 sm:p-8">
+            <section className="rounded-3xl border border-white/10 bg-[#101820] p-6 shadow-2xl shadow-black/20 sm:p-8">
               <div className="flex items-center gap-4">
                 <Tag className="text-[#00f5a0]" size={34} />
                 <div>
@@ -130,8 +130,8 @@ export default function SubscriptionCheckout() {
                     onClick={() => setPlanCode(plan.code)}
                     className={`relative rounded-2xl p-6 text-left ${
                       plan.code === planCode
-                        ? "ring-2 ring-[#00f5a0] bg-[#063a2a]"
-                        : "border border-white/15 bg-black/10"
+                        ? "border border-[#00f5a0] bg-[#112820] shadow-[0_0_24px_rgba(0,245,160,.08)]"
+                        : "border border-white/10 bg-[#0b1218]"
                     }`}
                   >
                     {plan.is_popular && (
@@ -164,7 +164,7 @@ export default function SubscriptionCheckout() {
             </section>
           </div>
 
-          <aside className="h-fit rounded-3xl border border-[#00f5a0]/40 bg-[#08251d] p-6 sm:p-8">
+          <aside className="h-fit rounded-3xl border border-white/10 bg-[#101820] p-6 shadow-2xl shadow-black/20 sm:p-8">
             <h2 className="text-2xl font-semibold">Subscription Summary</h2>
             {selected && (
               <>
