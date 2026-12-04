@@ -112,7 +112,9 @@ class StripeSubscriptionStatusView(APIView):
         payment = SubscriptionPayment.objects.filter(stripe_session_id=session_id, user=request.user).select_related("subscription", "plan").first()
         if payment is None:
             return Response({"detail": "Subscription payment not found."}, status=404)
-        return Response({"status": payment.status, "subscription": UserSubscriptionSerializer(payment.subscription).data if payment.subscription else None})
+        active = bool(payment.subscription_id and payment.status == "PAID" and payment.subscription.status == UserSubscription.Status.ACTIVE)
+        status_value = "PAID" if active else payment.status
+        return Response({"status": status_value, "subscription": UserSubscriptionSerializer(payment.subscription).data if payment.subscription_id else None})
 
 
 class MySubscriptionView(APIView):

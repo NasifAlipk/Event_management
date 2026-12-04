@@ -1,4 +1,5 @@
 from decimal import Decimal
+import logging
 
 import stripe
 from django.conf import settings
@@ -21,6 +22,7 @@ from ticket.serializers import TicketSerializer
 from .serializers import StripeSessionSerializer
 
 stripe.api_key = settings.STRIPE_SECRET_KEY
+logger = logging.getLogger(__name__)
 
 
 class PaymentMethodOptionsView(APIView):
@@ -256,7 +258,11 @@ class StripeWebhookView(APIView):
         metadata = session.get("metadata") or {}
         if metadata.get("payment_type") == "SUBSCRIPTION":
             from subscription.services import handle_stripe_subscription_event
-            handle_stripe_subscription_event(event_type, session)
+            try:
+                handle_stripe_subscription_event(event_type, session)
+            except Exception:
+                logger.exception("Subscription Stripe webhook processing failed for event %s", payload.get("id"))
+                return HttpResponse("Subscription webhook processing failed", status=500)
             return HttpResponse(status=200)
         order_id = (session.get("metadata") or {}).get("order_id")
         if not order_id:
