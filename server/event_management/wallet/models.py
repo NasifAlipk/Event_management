@@ -20,6 +20,7 @@ class WalletTransaction(models.Model):
         TICKET_PURCHASE = "TICKET_PURCHASE", "Ticket Purchase"
         EVENT_CANCELLED = "EVENT_CANCELLED", "Event Cancelled"
         WALLET_RECHARGE = "WALLET_RECHARGE", "Wallet Recharge"
+        SUBSCRIPTION_PURCHASE = "SUBSCRIPTION_PURCHASE", "Subscription Purchase"
 
     wallet = models.ForeignKey(Wallet, on_delete=models.CASCADE, related_name="transactions")
     amount = models.DecimalField(max_digits=12, decimal_places=2)

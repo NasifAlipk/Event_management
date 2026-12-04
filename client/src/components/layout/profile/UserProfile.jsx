@@ -1,4 +1,4 @@
-import { LogOut, UserRound, Wallet } from "lucide-react";
+import { LogOut, Ticket, UserRound, Wallet } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../../hooks/useAuth";
 
@@ -9,6 +9,7 @@ export default function UserProfileLayout() {
   const location = useLocation();
   const isProfile = location.pathname === "/profile";
   const isWallet = location.pathname === "/wallet";
+  const isTickets = location.pathname === "/my-tickets";
 
   const signOut = async () => {
     await logout();
@@ -28,6 +29,14 @@ export default function UserProfileLayout() {
         >
           <UserRound size={16} />
           Profile
+        </Link>
+
+        <Link
+          to="/my-tickets"
+          className={`flex items-center gap-2 rounded-lg px-4 py-2.5 font-semibold ${isTickets ? "bg-[#00ff85] text-black" : "text-slate-300 hover:bg-white/10 hover:text-[#00ff85]"}`}
+        >
+          <Ticket size={16} />
+          My Tickets
         </Link>
 
         <Link to="/wallet" className={`flex w-full items-center gap-2 rounded-lg px-4 py-2.5 text-left font-semibold ${isWallet ? "bg-[#00ff85] text-black" : "text-slate-300 hover:bg-white/10 hover:text-[#00ff85]"}`}>

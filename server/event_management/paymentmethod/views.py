@@ -17,6 +17,7 @@ from checkout.serializers import CheckoutQuoteSerializer, calculate_quote
 from event.models import Event
 from coupon.models import Coupon
 from wallet.models import Wallet, WalletTransaction
+from ticket.serializers import TicketSerializer
 from .serializers import StripeSessionSerializer
 
 stripe.api_key = settings.STRIPE_SECRET_KEY
@@ -71,7 +72,7 @@ class WalletPaymentView(APIView):
             if reference:
                 previous = WalletTransaction.objects.filter(reference=reference, wallet__user=request.user).select_related("order").first()
                 if previous:
-                    return Response({"status": previous.order.status, "order_id": str(previous.order_id), "total": previous.amount, "wallet_balance": previous.balance_after})
+                    return Response({"status": previous.order.status, "order_id": str(previous.order_id), "event_id": previous.order.event_id, "total": previous.amount, "wallet_balance": previous.balance_after})
             event = Event.objects.select_for_update().get(pk=event.pk)
             limits = {"regular": event.regular_quantity, "vip": event.vip_quantity, "premium": event.premium_quantity}
             if any(quantities[key] > limits[key] for key in quantities):
@@ -102,8 +103,14 @@ class WalletPaymentView(APIView):
                 locked_coupon.usage_count += 1
                 locked_coupon.save(update_fields=("usage_count", "updated_at"))
             from ticket.services import issue_tickets
-            issue_tickets(order)
-        return Response({"status": "PAID", "order_id": str(order.id), "total": order.total, "wallet_balance": wallet.balance})
+            issued_tickets = issue_tickets(order)
+            expected_tickets = sum(quantities.values())
+            if len(issued_tickets) != expected_tickets:
+                raise RuntimeError("Ticket allocation did not complete.")
+            issued_tickets = list(order.tickets.select_related("event", "user"))
+            if len(issued_tickets) != expected_tickets:
+                raise RuntimeError("Ticket allocation did not complete.")
+        return Response({"status": "PAID", "order_id": str(order.id), "total": order.total, "wallet_balance": wallet.balance, "tickets": TicketSerializer(issued_tickets, many=True, context={"request": request}).data})
 
 
 class WalletOrderStatusView(APIView):
@@ -113,7 +120,7 @@ class WalletOrderStatusView(APIView):
         order = CheckoutOrder.objects.filter(id=order_id, user=request.user).first()
         if not order:
             return Response({"detail": "Order not found."}, status=404)
-        return Response({"status": order.status, "order_id": str(order.id), "total": order.total})
+        return Response({"status": order.status, "order_id": str(order.id), "event_id": order.event_id, "total": order.total})
 
 
 class CreateStripeCheckoutSessionView(APIView):
@@ -178,11 +185,10 @@ class StripeSessionStatusView(APIView):
         order = CheckoutOrder.objects.filter(stripe_session_id=session_id, user=request.user).first()
         if order is None:
             return Response({"detail": "Checkout session not found."}, status=status.HTTP_404_NOT_FOUND)
-        return Response({"status": order.status, "order_id": str(order.id), "total": order.total})
+        return Response({"status": order.status, "order_id": str(order.id), "event_id": order.event_id, "total": order.total})
 
 
 def _reserve_capacity(order):
-    """Atomically consume the purchased quantities from the event stock."""
     event = Event.objects.select_for_update().get(pk=order.event_id)
     quantities = {
         "regular_quantity": order.regular_quantity,
@@ -237,8 +243,7 @@ class StripeWebhookView(APIView):
             return HttpResponse("Invalid webhook", status=400)
         payload = _stripe_data(event)
         event_type = payload.get("type")
-        # Only Checkout Session lifecycle events can change a CheckoutOrder.
-        # Other Stripe events (for example charge.succeeded) are acknowledged.
+        
         handled_events = {
             "checkout.session.completed",
             "checkout.session.expired",
@@ -248,6 +253,11 @@ class StripeWebhookView(APIView):
             return HttpResponse(status=200)
 
         session = _stripe_data((payload.get("data") or {}).get("object"))
+        metadata = session.get("metadata") or {}
+        if metadata.get("payment_type") == "SUBSCRIPTION":
+            from subscription.services import handle_stripe_subscription_event
+            handle_stripe_subscription_event(event_type, session)
+            return HttpResponse(status=200)
         order_id = (session.get("metadata") or {}).get("order_id")
         if not order_id:
             return HttpResponse(status=200)

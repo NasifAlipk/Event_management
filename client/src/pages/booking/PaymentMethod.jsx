@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { 
   ArrowLeft, 
   ArrowRight, 
@@ -143,7 +143,6 @@ export default function PaymentMethod() {
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState("");
   const [creatingSession, setCreatingSession] = useState(false);
-  const walletRequestKey = useId();
   const [walletBalance, setWalletBalance] = useState(0);
 
   const startStripeCheckout = async () => {
@@ -169,7 +168,8 @@ export default function PaymentMethod() {
     setCreatingSession(true);
     setCouponError("");
     try {
-      const { data } = await walletApi.pay({ event_id: eventId, ...quantities, coupon: couponCode, idempotency_key: walletRequestKey });
+      const idempotencyKey = `${eventId}:${Date.now()}:${Math.random().toString(36).slice(2)}`;
+      const { data } = await walletApi.pay({ event_id: eventId, ...quantities, coupon: couponCode, idempotency_key: idempotencyKey });
       navigate(`/booking/payment/success?order_id=${data.order_id}&wallet=1`);
     } catch (requestError) {
       setCouponError(requestError.response?.data?.detail || "Unable to complete wallet payment.");

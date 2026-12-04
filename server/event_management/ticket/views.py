@@ -81,10 +81,25 @@ class ProfileTicketsView(APIView):
             )
             bookings.append(booking)
         attended = {item["ticket"]["event_id"] for item in bookings if item["attended"]}
+        cancelled_count = tickets.filter(status=Ticket.Status.CANCELLED).count()
+        total_bookings = len(bookings)
+        page_number = request.query_params.get("page")
+        page_count = 1
+        if page_number:
+            paginator = Paginator(bookings, 9)
+            page = paginator.get_page(max(1, int(page_number or 1)))
+            bookings = list(page.object_list)
+            page_number = page.number
+            page_count = paginator.num_pages
         return Response({
             "bookings": bookings,
-            "tickets_booked": sum(item["ticket_count"] for item in bookings),
+            "tickets_booked": sum(item["ticket_count"] for item in grouped.values()),
             "events_attended": len(attended),
+            "cancelled_tickets": cancelled_count,
+            "total_bookings": total_bookings,
+            "page": int(page_number) if page_number else 1,
+            "page_size": 9 if page_number else total_bookings,
+            "page_count": page_count,
         })
 
 
