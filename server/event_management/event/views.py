@@ -11,6 +11,7 @@ from accounts.permissions import IsAdministrator
 from .models import Event
 from .serializers import EventReviewSerializer, EventSerializer
 from ticket.models import Ticket
+from subscription.services import limit_error
 
 
 def event_cancellation_error(event):
@@ -101,6 +102,9 @@ class OrganizerEventsView(APIView):
     def post(self, request):
         if request.user.role != request.user.Role.ORGANIZER:
             return Response({"detail": "Only approved organizers can publish events."}, status=status.HTTP_403_FORBIDDEN)
+        restriction = limit_error(request.user, "events_created")
+        if restriction:
+            return Response(restriction, status=status.HTTP_403_FORBIDDEN)
         serializer = EventSerializer(data=request.data, context={"request": request})
         serializer.is_valid(raise_exception=True)
         event = serializer.save(organizer=request.user)

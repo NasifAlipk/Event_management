@@ -19,6 +19,7 @@ from event.models import Event
 from coupon.models import Coupon
 from wallet.models import Wallet, WalletTransaction
 from ticket.serializers import TicketSerializer
+from subscription.services import limit_error
 from .serializers import StripeSessionSerializer
 
 stripe.api_key = settings.STRIPE_SECRET_KEY
@@ -53,6 +54,10 @@ class WalletPaymentView(APIView):
         event = Event.objects.filter(pk=values["event_id"], status=Event.Status.APPROVED).first()
         if event is None:
             return Response({"detail": "This event is not available for checkout."}, status=404)
+        if request.user.role == request.user.Role.USER:
+            restriction = limit_error(request.user, "events_booked")
+            if restriction:
+                return Response(restriction, status=400)
         if event.start_date < timezone.localdate():
             return Response({"detail": "Booking is unavailable because this event has completed."}, status=400)
         quote_serializer = CheckoutQuoteSerializer(data=values)
@@ -135,6 +140,10 @@ class CreateStripeCheckoutSessionView(APIView):
         event = Event.objects.filter(pk=values["event_id"], status=Event.Status.APPROVED).select_related("organizer").first()
         if event is None:
             return Response({"detail": "This event is not available for checkout."}, status=status.HTTP_404_NOT_FOUND)
+        if request.user.role == request.user.Role.USER:
+            restriction = limit_error(request.user, "events_booked")
+            if restriction:
+                return Response(restriction, status=status.HTTP_400_BAD_REQUEST)
         if event.start_date < timezone.localdate():
             return Response({"detail": "Booking is unavailable because this event has completed."}, status=status.HTTP_400_BAD_REQUEST)
         quote_serializer = CheckoutQuoteSerializer(data=values)

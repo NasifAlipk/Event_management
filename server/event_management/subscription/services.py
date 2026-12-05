@@ -3,11 +3,81 @@ from decimal import Decimal
 import logging
 
 from django.db import transaction
+from django.db.models import Count
+from django.utils.timezone import localdate
 from django.utils import timezone
 
-from .models import SubscriptionPayment, UserSubscription
+from .models import SubscriptionPayment, SubscriptionPlan, UserSubscription
 
 logger = logging.getLogger(__name__)
+
+
+LIMITS = {
+    "starter": {"events_created": 5, "coupons_created": 2, "events_booked": 10},
+    "vip": {"events_created": 25, "coupons_created": 10, "events_booked": 25},
+    "premium": {"events_created": None, "coupons_created": None, "events_booked": None},
+}
+
+
+def current_subscription(user):
+    now = timezone.now()
+    UserSubscription.objects.filter(user=user, status=UserSubscription.Status.ACTIVE, ends_at__lte=now).update(status=UserSubscription.Status.EXPIRED)
+    return UserSubscription.objects.filter(user=user, status=UserSubscription.Status.ACTIVE, payment_status="PAID", ends_at__gt=now).select_related("plan").first()
+
+
+def ensure_starter_subscription(user):
+    """Create one free Starter record for newly-created accounts."""
+    active_paid = UserSubscription.objects.filter(user=user, status=UserSubscription.Status.ACTIVE, payment_status="PAID", plan__code__in=("vip", "premium"), ends_at__gt=timezone.now()).exists()
+    if active_paid:
+        return current_subscription(user)
+    starter = SubscriptionPlan.objects.get(code="starter")
+    existing = UserSubscription.objects.filter(user=user, plan=starter).first()
+    if existing:
+        return existing
+    now = timezone.now()
+    return UserSubscription.objects.create(
+        user=user, plan=starter, starts_at=now,
+        ends_at=now + timedelta(days=36500), status=UserSubscription.Status.ACTIVE,
+        payment_method="SYSTEM", payment_status="PAID", original_price=0,
+        discount_amount=0, tax_amount=0, total_paid=0,
+        transaction_reference=f"STARTER:{user.pk}",
+    )
+
+
+def plan_for_user(user):
+    subscription = current_subscription(user)
+    if subscription:
+        return subscription.plan, subscription
+    return SubscriptionPlan.objects.get(code="starter"), None
+
+
+def monthly_usage(user):
+    from coupon.models import Coupon
+    from event.models import Event
+    from checkout.models import CheckoutOrder
+    first_day = localdate().replace(day=1)
+    event_count = Event.objects.filter(organizer=user, created_at__date__gte=first_day).count()
+    coupon_count = Coupon.objects.filter(organizer=user, created_at__date__gte=first_day).count()
+    booked_count = CheckoutOrder.objects.filter(user=user, status=CheckoutOrder.Status.PAID, created_at__date__gte=first_day).values("event_id").distinct().count()
+    return {"events_created": event_count, "coupons_created": coupon_count, "events_booked": booked_count}
+
+
+def usage_for_user(user):
+    plan, subscription = plan_for_user(user)
+    usage = monthly_usage(user)
+    limits = LIMITS.get(plan.code, LIMITS["starter"])
+    return {"plan": plan, "subscription": subscription, "usage": usage, "limits": limits}
+
+
+def limit_error(user, action):
+    info = usage_for_user(user)
+    limit = info["limits"].get(action)
+    current = info["usage"].get(action, 0)
+    if limit is None or current < limit:
+        return None
+    upgrade = "VIP" if info["plan"].code == "starter" else "Premium"
+    labels = {"events_created": "event creation", "coupons_created": "coupon creation", "events_booked": "event booking"}
+    return {"detail": f"You have reached your monthly {labels[action]} limit on the {info['plan'].name} plan. Upgrade to {upgrade} to continue.", "plan": info["plan"].name, "limit": limit, "current_usage": current, "action": action, "upgrade_plan": upgrade}
 
 
 def handle_stripe_subscription_event(event_type, session):

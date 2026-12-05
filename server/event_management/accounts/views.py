@@ -37,6 +37,7 @@ from .serializers import (
     ProfileUpdateSerializer,
     VerifyEmailSerializer,
 )
+from subscription.services import ensure_starter_subscription
 
 
 OTP_EXPIRY_MINUTES = 10
@@ -137,6 +138,7 @@ class VerifyEmailView(APIView):
             user = User(username=pending.username, email=pending.email, first_name=pending.first_name, last_name=pending.last_name, is_active=True)
             user.password = pending.password_hash
             user.save()
+            ensure_starter_subscription(user)
             pending.delete()
             refresh = RefreshToken.for_user(user)
             refresh['role'] = user.role
@@ -251,6 +253,7 @@ class GoogleLoginView(APIView):
             if not user.is_active:
                 user.is_active = True
                 user.save(update_fields=['is_active'])
+            ensure_starter_subscription(user)
             refresh = RefreshToken.for_user(user)
             refresh['role'] = user.role
             response = Response({'user': UserSerializer(user).data})

@@ -1,6 +1,6 @@
 from django.urls import path
 
-from .views import MySubscriptionView, PlansView, StripeSubscriptionSessionView, StripeSubscriptionStatusView, SubscriptionQuoteView, WalletSubscriptionPaymentView
+from .views import MySubscriptionView, PlansView, StripeSubscriptionSessionView, StripeSubscriptionStatusView, SubscriptionQuoteView, SubscriptionUsageView, WalletSubscriptionPaymentView
 
 urlpatterns = [
     path("plans/", PlansView.as_view()),
@@ -9,4 +9,5 @@ urlpatterns = [
     path("pay/stripe/", StripeSubscriptionSessionView.as_view()),
     path("pay/stripe/<str:session_id>/", StripeSubscriptionStatusView.as_view()),
     path("me/", MySubscriptionView.as_view()),
+    path("usage/", SubscriptionUsageView.as_view()),
 ]

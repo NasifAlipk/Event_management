@@ -13,7 +13,7 @@ from rest_framework.views import APIView
 from wallet.models import Wallet, WalletTransaction
 from .models import SubscriptionPayment, SubscriptionPlan, UserSubscription
 from .serializers import SubscriptionPlanSerializer, UserSubscriptionSerializer
-from .services import handle_stripe_subscription_event
+from .services import current_subscription, handle_stripe_subscription_event, usage_for_user
 
 stripe.api_key = settings.STRIPE_SECRET_KEY
 
@@ -43,6 +43,9 @@ class SubscriptionQuoteView(APIView):
         plan = SubscriptionPlan.objects.filter(code=request.data.get("plan"), is_active=True).first()
         if not plan:
             return Response({"detail": "This subscription plan is unavailable."}, status=404)
+        active = current_subscription(request.user)
+        if active and active.plan_id == plan.id:
+            return Response({"detail": f"Your {plan.name} plan is already active."}, status=400)
         method = str(request.data.get("payment_method", "WALLET")).upper()
         if method not in ("WALLET", "STRIPE"):
             return Response({"detail": "Select a valid payment method."}, status=400)
@@ -58,6 +61,9 @@ class WalletSubscriptionPaymentView(APIView):
         plan = SubscriptionPlan.objects.filter(code=request.data.get("plan"), is_active=True).first()
         if not plan:
             return Response({"detail": "This subscription plan is unavailable."}, status=404)
+        active = current_subscription(request.user)
+        if active and active.plan_id == plan.id:
+            return Response({"detail": f"Your {plan.name} plan is already active."}, status=400)
         reference = str(request.data.get("idempotency_key") or "").strip() or str(uuid.uuid4())
         transaction_reference = f"SUBSCRIPTION:{request.user.id}:{reference}"
         with transaction.atomic():
@@ -84,6 +90,9 @@ class StripeSubscriptionSessionView(APIView):
         plan = SubscriptionPlan.objects.filter(code=request.data.get("plan"), is_active=True).first()
         if not plan or plan.code == "starter":
             return Response({"detail": "Select an available paid subscription plan."}, status=400)
+        active = current_subscription(request.user)
+        if active and active.plan_id == plan.id:
+            return Response({"detail": f"Your {plan.name} plan is already active."}, status=400)
         values = quote(plan, "STRIPE")
         reference = f"SUBSCRIPTION_STRIPE:{request.user.id}:{uuid.uuid4()}"
         payment = SubscriptionPayment.objects.create(user=request.user, plan=plan, payment_method="STRIPE", amount=values["total"], tax_amount=values["tax"], status="PENDING", reference=reference)
@@ -123,3 +132,20 @@ class MySubscriptionView(APIView):
     def get(self, request):
         subscriptions = UserSubscription.objects.filter(user=request.user).select_related("plan")
         return Response({"subscriptions": UserSubscriptionSerializer(subscriptions, many=True).data})
+
+
+class SubscriptionUsageView(APIView):
+    permission_classes = (IsAuthenticated,)
+
+    def get(self, request):
+        info = usage_for_user(request.user)
+        subscription = info["subscription"]
+        return Response({
+            "plan": SubscriptionPlanSerializer(info["plan"]).data,
+            "status": subscription.status if subscription else "ACTIVE",
+            "starts_at": subscription.starts_at if subscription else None,
+            "ends_at": subscription.ends_at if subscription else None,
+            "usage": info["usage"],
+            "limits": info["limits"],
+            "role": request.user.role,
+        })
