@@ -43,7 +43,7 @@ export default function Layout({ children }) {
             ["Coupons", BadgeDollarSign, "/admin/coupons"],
             ["Achievements", BarChart3],
             ["Finance", Coins, "/admin/finance"],
-            ["Subscription", Settings],
+            ["Subscription", Settings, "/admin/subscription"],
           ].map(([label, Icon, path]) =>
             path ? (
               item(path, label, Icon)

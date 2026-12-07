@@ -15,6 +15,7 @@ import AdminProfilePage from "../../pages/admin/Profile.jsx";
 import AdminResetPassword from "../../pages/admin/ResetPassword.jsx";
 import AdminTickets from "../../pages/admin/Tickets.jsx";
 import AdminFinance from "../../pages/admin/Finance.jsx";
+import AdminSubscription from "../../pages/admin/subscription.jsx";
 
 export const adminRoutes = [
     <Route key="admin-login" path="/admin/login" element={<AdminLoginPage />} />,
@@ -32,5 +33,6 @@ export const adminRoutes = [
       <Route path="/admin/coupons/:couponId" element={<AdminCouponDetails />} />
       <Route path="/admin/tickets" element={<AdminTickets />} />
       <Route path="/admin/finance" element={<AdminFinance />} />
+      <Route path="/admin/subscription" element={<AdminSubscription />} />
     </Route>,
 ];
