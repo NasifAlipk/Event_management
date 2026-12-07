@@ -20,6 +20,13 @@ const cards = [
   ["expiring_soon", "Expiring Soon", Clock3, "text-orange-300"],
 ];
 
+const subtitles = {
+  total_subscribers: "VIP and Premium accounts",
+  vip_users: "All active VIP subscription accounts",
+  premium_users: "All active Premium subscription accounts",
+  expiring_soon: "Next 5 days",
+};
+
 export default function Subscription() {
   const [data, setData] = useState({
     overview: {},
@@ -69,11 +76,7 @@ export default function Subscription() {
                 <p className="mt-3 text-2xl font-semibold">
                   {Number(overview[key] || 0).toLocaleString("en-IN")}
                 </p>
-                <p className="mt-1 text-xs text-slate-500">
-                  {key === "expiring_soon"
-                    ? "Next 5 days"
-                    : "VIP and Premium accounts"}
-                </p>
+                <p className="mt-1 text-xs text-slate-500">{subtitles[key]}</p>
               </article>
             ))}
           </section>
