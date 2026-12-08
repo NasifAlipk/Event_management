@@ -11,7 +11,7 @@ load_dotenv(BASE_DIR / 'event_management' / '.env')
 
 STRIPE_SECRET_KEY = os.getenv('STRIPE_SECRET_KEY', '')
 STRIPE_WEBHOOK_SECRET = os.getenv('STRIPE_WEBHOOK_SECRET', '')
-GEMINI_MODEL = os.getenv('GEMINI_MODEL', 'gemini-2.0-flash')
+GEMINI_MODEL = os.getenv('GEMINI_MODEL', 'models/gemini-3.5-flash-lite')
 GEMINI_API_KEY = os.getenv('GEMINI_API_KEY', '')
 
 SECRET_KEY = os.getenv("SECRET_KEY")
