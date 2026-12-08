@@ -1,5 +1,6 @@
 import {
   Bell,
+  Bot,
   Compass,
   LayoutDashboard,
   LogOut,
@@ -11,6 +12,7 @@ import { useEffect, useState } from "react";
 import Eventoraslip from "../../assets/images/Eventoraslip.png";
 import { useAuth } from "../../hooks/useAuth";
 import { subscriptionApi } from "../../services/subscription";
+import AIChatBot from "../../pages/AIChatBot/AIChatBot";
 
 export default function Header() {
   const { user, logout } = useAuth();
@@ -65,6 +67,13 @@ export default function Header() {
         <div className="flex items-center gap-3">
           {user ? (
             <>
+              <button
+                className="hidden text-white/80 hover:text-[#00ff85] sm:block"
+                aria-label="Open Eventora assistant"
+                onClick={() => window.dispatchEvent(new Event("eventora-open-chat"))}
+              >
+                <Bot size={20} />
+              </button>
               <button
                 className="hidden text-white/80 hover:text-[#00ff85] sm:block"
                 aria-label="Notifications"
@@ -123,15 +132,25 @@ export default function Header() {
               </div>
             </>
           ) : (
-            <Link
-              to="/login"
-              className="rounded-lg bg-[#00ff85] px-4 py-2 text-sm font-semibold text-black"
-            >
-              Login
-            </Link>
+            <>
+              <button
+                className="hidden text-white/80 hover:text-[#00ff85] sm:block"
+                aria-label="Open Eventora assistant"
+                onClick={() => window.dispatchEvent(new Event("eventora-open-chat"))}
+              >
+                <Bot size={20} />
+              </button>
+              <Link
+                to="/login"
+                className="rounded-lg bg-[#00ff85] px-4 py-2 text-sm font-semibold text-black"
+              >
+                Login
+              </Link>
+            </>
           )}
         </div>
       </div>
+      <AIChatBot />
     </header>
   );
 }

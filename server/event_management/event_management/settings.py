@@ -11,6 +11,7 @@ load_dotenv(BASE_DIR / 'event_management' / '.env')
 
 STRIPE_SECRET_KEY = os.getenv('STRIPE_SECRET_KEY', '')
 STRIPE_WEBHOOK_SECRET = os.getenv('STRIPE_WEBHOOK_SECRET', '')
+GEMINI_MODEL = os.getenv('GEMINI_MODEL', 'gemini-2.0-flash')
 
 SECRET_KEY = os.getenv("SECRET_KEY")
 
@@ -47,6 +48,7 @@ INSTALLED_APPS = [
     'subscriptionreport',
     'myevent',
     'ticketverification',
+    'aichatbot',
     'finance',
 ]
 
