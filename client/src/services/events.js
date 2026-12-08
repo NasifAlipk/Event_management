@@ -6,6 +6,7 @@ export const eventsApi = {
   participated: (params = {}) => api.get("/events/participated/", { params }),
   organizer: () => api.get("/events/organizer/"),
   myEvents: (params = {}) => api.get("/my-events/", { params }),
+  verificationEvents: () => api.get("/ticket-verification/events/"),
   organizerEvent: (id) => api.get(`/events/organizer/${id}/`),
   create: (data) => api.post("/events/organizer/", data),
   update: (id, data) => api.patch(`/events/organizer/${id}/`, data),

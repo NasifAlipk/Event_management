@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     'subscription',
     'subscriptionreport',
     'myevent',
+    'ticketverification',
     'finance',
 ]
 

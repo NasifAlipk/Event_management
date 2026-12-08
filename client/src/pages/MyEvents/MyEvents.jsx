@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { CalendarDays, PlusCircle, QrCode } from "lucide-react";
-import { Link } from "react-router-dom";
+import { ArrowRight, CalendarDays, Clock3, MapPin, PlusCircle, QrCode, X } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
 
 import Header from "../../components/home/Header";
 import Sidebar from "../../components/layout/profile/OrganizerProfile";
@@ -16,6 +16,10 @@ export default function MyEvents() {
   const [cancelling, setCancelling] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [scannerEvents, setScannerEvents] = useState([]);
+  const [scannerLoading, setScannerLoading] = useState(false);
+  const [scannerOpen, setScannerOpen] = useState(false);
+  const navigate = useNavigate();
 
   const load = () => {
     setLoading(true);
@@ -49,6 +53,19 @@ export default function MyEvents() {
     }
   };
 
+  const openScanner = async () => {
+    setScannerOpen(true);
+    setScannerLoading(true);
+    try {
+      const response = await eventsApi.verificationEvents();
+      setScannerEvents(response.data.events || []);
+    } catch (requestError) {
+      setError(requestError.response?.data?.detail || "Unable to load events for scanning.");
+    } finally {
+      setScannerLoading(false);
+    }
+  };
+
   return (
     <>
       <Header />
@@ -59,7 +76,7 @@ export default function MyEvents() {
             <section className="min-w-0">
               <div className="flex flex-wrap items-end justify-between gap-4">
                 <div><p className="text-xs uppercase tracking-[.25em] text-[#00ff85]">Organizer account</p><h1 className="mt-2 text-3xl font-semibold">My Events</h1><p className="mt-1 text-sm text-slate-400">Manage every event created by you.</p></div>
-                <div className="flex gap-2"><Link to="/events/add" className="inline-flex items-center gap-2 rounded-lg bg-[#00ff85] px-3 py-2 text-sm font-semibold text-black"><PlusCircle size={16} /> Add Event</Link><button type="button" title="QR scanning coming soon" className="inline-flex items-center gap-2 rounded-lg border border-[#00ff85]/40 px-3 py-2 text-sm text-[#00ff85]"><QrCode size={16} /> QR Scanning</button></div>
+                <div className="flex gap-2"><Link to="/events/add" className="inline-flex items-center gap-2 rounded-lg bg-[#00ff85] px-3 py-2 text-sm font-semibold text-black"><PlusCircle size={16} /> Add Event</Link><button type="button" onClick={openScanner} className="inline-flex items-center gap-2 rounded-lg border border-[#00ff85]/40 px-3 py-2 text-sm text-[#00ff85]"><QrCode size={16} /> QR Scanning</button></div>
               </div>
 
               <div className="mt-6 grid gap-3 sm:grid-cols-2"><article className="rounded-2xl border border-white/10 bg-[#171e2b] p-5"><p className="text-sm text-slate-400">Organized Events</p><p className="mt-2 text-3xl font-semibold text-[#00ff85]">{data.organized_events}</p></article><article className="rounded-2xl border border-white/10 bg-[#171e2b] p-5"><p className="text-sm text-slate-400">Completed Events</p><p className="mt-2 text-3xl font-semibold text-[#00ff85]">{data.completed_events}</p></article></div>
@@ -70,6 +87,7 @@ export default function MyEvents() {
           </div>
         </div>
       </main>
+      {scannerOpen && <div className="fixed inset-0 z-40 grid place-items-center bg-black/70 p-4" onMouseDown={(event) => event.target === event.currentTarget && setScannerOpen(false)}><div className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[#00ff85]/30 bg-[#111a25] p-5 shadow-2xl"><div className="flex items-center justify-between"><h2 className="text-xl font-semibold">Select the Event to Scan the QR Code</h2><button type="button" onClick={() => setScannerOpen(false)} className="rounded-lg p-2 text-slate-400 hover:bg-white/10"><X size={20} /></button></div>{scannerLoading ? <p className="py-12 text-center text-sm text-slate-400">Loading your events...</p> : scannerEvents.length ? <div className="mt-5 space-y-3">{scannerEvents.map((event) => <button key={event.id} type="button" onClick={() => navigate(`/my-events/scan/${event.id}`, { state: { event } })} className="flex w-full items-center gap-4 rounded-xl border border-white/10 bg-[#202b3b] p-3 text-left hover:border-[#00ff85]/50"><img src={event.main_banner} alt="" className="h-16 w-20 rounded-lg object-cover" /><span className="min-w-0 flex-1"><strong className="block truncate">{event.title}</strong><span className="mt-1 flex flex-wrap gap-3 text-xs text-slate-400"><span><CalendarDays size={12} className="mr-1 inline" />{event.start_date}</span><span><Clock3 size={12} className="mr-1 inline" />{event.start_time?.slice(0, 5)}</span><span><MapPin size={12} className="mr-1 inline" />{event.venue_name}, {event.city}</span></span></span><ArrowRight className="shrink-0 text-[#00ff85]" size={18} /></button>)}</div> : <p className="py-12 text-center text-sm text-slate-400">No upcoming or active events are available for scanning.</p>}</div></div>}
       {selectedCancel && <ConfirmModal type="approve" title="Cancel Event?" message={`Are you sure you want to cancel “${selectedCancel.title}”? Cancelled events cannot be edited or published.`} confirmLabel="Cancel event" loading={cancelling} onCancel={() => !cancelling && setSelectedCancel(null)} onConfirm={cancelEvent} />}
     </>
   );
