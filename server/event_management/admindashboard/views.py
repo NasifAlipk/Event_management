@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta
 from decimal import Decimal
 
-from django.db.models import Count, Sum
+from django.db.models import Count, OuterRef, Subquery, Sum
 from django.db.models.functions import TruncDate
 from django.utils import timezone
 from rest_framework.permissions import IsAuthenticated
@@ -14,6 +14,7 @@ from checkout.models import CheckoutOrder
 from event.models import Event
 from ticket.models import Ticket
 from wallet.models import WalletTransaction
+from subscription.models import UserSubscription
 
 
 class AdminDashboardView(APIView):
@@ -151,6 +152,25 @@ class AdminDashboardView(APIView):
                 "cancelled"
             ] = row["count"]
 
+        latest_subscription = UserSubscription.objects.filter(
+            user_id=OuterRef("user_id")
+        ).order_by("-created_at", "-id").values("id")[:1]
+        active_subscriptions = UserSubscription.objects.filter(
+            id=Subquery(latest_subscription),
+            user__role__in=(User.Role.USER, User.Role.ORGANIZER),
+            status=UserSubscription.Status.ACTIVE,
+            payment_status="PAID",
+            ends_at__gt=now,
+        )
+        vip_count = active_subscriptions.filter(plan__code="vip").values("user_id").distinct().count()
+        premium_count = active_subscriptions.filter(plan__code="premium").values("user_id").distinct().count()
+        paid_count = active_subscriptions.filter(plan__code__in=("vip", "premium")).values("user_id").distinct().count()
+        starter_count = max(
+            0,
+            User.objects.filter(role__in=(User.Role.USER, User.Role.ORGANIZER)).count() - paid_count,
+        )
+        max_plan_count = max(starter_count, vip_count, premium_count, 1)
+
         return Response(
             {
                 "stats": {
@@ -179,8 +199,9 @@ class AdminDashboardView(APIView):
                 },
                 "upcoming_events": upcoming,
                 "subscriptions": [
-                    {"name": name, "users": 0, "progress": 0}
-                    for name in ("Gold Plan", "Premium Plan", "Basic Plan")
+                    {"name": "Starter", "users": starter_count, "progress": round(starter_count / max_plan_count * 100)},
+                    {"name": "VIP", "users": vip_count, "progress": round(vip_count / max_plan_count * 100)},
+                    {"name": "Premium", "users": premium_count, "progress": round(premium_count / max_plan_count * 100)},
                 ],
                 "ticket_statistics": [
                     {"label": day.strftime(label_format), **values}

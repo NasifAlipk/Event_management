@@ -7,14 +7,17 @@ import {
   UserRound,
 } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Eventoraslip from "../../assets/images/Eventoraslip.png";
 import { useAuth } from "../../hooks/useAuth";
+import { subscriptionApi } from "../../services/subscription";
 
 export default function Header() {
   const { user, logout } = useAuth();
   const [open, setOpen] = useState(false);
+  const [subscription, setSubscription] = useState({ plan: { code: "starter", name: "Starter" }, status: "ACTIVE" });
   const navigate = useNavigate();
+  useEffect(() => { if (user) subscriptionApi.usage().then(({ data }) => setSubscription(data)).catch(() => setSubscription({ plan: { code: "starter", name: "Starter" }, status: "ACTIVE" })); }, [user]);
   const signOut = async () => {
     await logout();
     setOpen(false);
@@ -98,6 +101,7 @@ export default function Header() {
                       {user.email}
                     </span>
                   </span>
+                  <span className="hidden rounded-full border border-black/30 px-2 py-1 text-[10px] font-bold sm:inline">{subscription?.plan?.name || "Starter"}</span>
                 </button>
                 {open && (
                   <div className="absolute right-0 mt-2 w-56 rounded-lg border border-white/15 bg-[#1e1e1e] p-2 shadow-xl">

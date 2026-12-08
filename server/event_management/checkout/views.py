@@ -10,6 +10,7 @@ from coupon.serializers import CouponSerializer
 from event.models import Event
 from event.serializers import EventSerializer
 from .serializers import CheckoutQuoteSerializer, calculate_quote
+from subscription.services import limit_error
 
 
 class CheckoutQuoteView(APIView):
@@ -53,6 +54,10 @@ class CheckoutQuoteView(APIView):
         return CouponSerializer(coupons, many=True).data
 
     def build_response(self, request, event_id, values):
+        if request.user.role == request.user.Role.USER:
+            restriction = limit_error(request.user, "events_booked")
+            if restriction:
+                return Response(restriction, status=status.HTTP_400_BAD_REQUEST)
         event = self.get_event(event_id)
         if event is None:
             return Response({"detail": "This event is not available for checkout."}, status=status.HTTP_404_NOT_FOUND)

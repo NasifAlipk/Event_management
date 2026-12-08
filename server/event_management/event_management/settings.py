@@ -44,6 +44,9 @@ INSTALLED_APPS = [
     'profile',
     'wallet',
     'subscription',
+    'subscriptionreport',
+    'myevent',
+    'ticketverification',
     'finance',
 ]
 

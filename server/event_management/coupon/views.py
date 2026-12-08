@@ -6,6 +6,7 @@ from django.core.paginator import Paginator
 from accounts.permissions import IsAdministrator
 from .models import Coupon
 from .serializers import CouponReviewSerializer, CouponSerializer
+from subscription.services import limit_error
 
 
 def organizer_only(request):
@@ -21,6 +22,9 @@ class OrganizerCouponsView(APIView):
     def post(self, request):
         if not organizer_only(request):
             return Response({"detail": "Only approved organizers can create coupons."}, status=status.HTTP_403_FORBIDDEN)
+        restriction = limit_error(request.user, "coupons_created")
+        if restriction:
+            return Response(restriction, status=status.HTTP_403_FORBIDDEN)
         serializer = CouponSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         coupon = serializer.save(organizer=request.user)

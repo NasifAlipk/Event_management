@@ -7,4 +7,5 @@ export const subscriptionApi = {
   payStripe: (data) => api.post("/subscriptions/pay/stripe/", data),
   stripeStatus: (sessionId) => api.get(`/subscriptions/pay/stripe/${sessionId}/`),
   mine: () => api.get("/subscriptions/me/"),
+  usage: () => api.get("/subscriptions/usage/"),
 };

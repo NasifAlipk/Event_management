@@ -318,7 +318,7 @@ export default function Dashboard() {
             </section>
 
             <section className="rounded-2xl border border-white/10 bg-[#151c2d] p-5">
-              <h3 className="text-lg font-semibold">Premium Subscriptions</h3>
+              <h3 className="text-lg font-semibold">Subscription Plans</h3>
               <div className="mt-5 space-y-5">
                 {subscriptions.map((subscription) => (
                   <div key={subscription.name}>
