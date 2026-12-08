@@ -52,13 +52,14 @@ export default function AIChatBot() {
   };
 
   const openAssistant = () => {
+    if (open) {
+      setOpen(false);
+      setShowHistory(false);
+      return;
+    }
     setOpen(true);
     setMinimized(false);
     loadHistory();
-    if (!conversation)
-      createConversation().catch(() =>
-        setError("Unable to start the assistant."),
-      );
   };
 
   useEffect(() => {
@@ -75,8 +76,9 @@ export default function AIChatBot() {
     const openChat = () => openAssistant();
     window.addEventListener("eventora-open-chat", openChat);
     return () => window.removeEventListener("eventora-open-chat", openChat);
+    // openAssistant intentionally reads current open/conversation state.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [conversation]);
+  }, [conversation, open]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -94,6 +96,8 @@ export default function AIChatBot() {
       const { data } = await chatbotApi.send(conversation.id, content);
       setMessages((current) => [...current, data.message]);
     } catch (requestError) {
+      setInput(content);
+      setMessages((current) => current.slice(0, -1));
       setError(
         requestError.response?.data?.detail ||
           "The assistant could not respond.",
@@ -119,17 +123,22 @@ export default function AIChatBot() {
       <button
         type="button"
         aria-label="Open Eventora assistant"
-        onClick={() => {
-          setOpen(true);
-          setMinimized(false);
-        }}
+        onClick={openAssistant}
         className="fixed bottom-5 right-5 z-50 grid h-14 w-14 place-items-center rounded-full border border-[#00ff85]/60 bg-[#00ff85] text-black shadow-lg shadow-[#00ff85]/20 transition hover:scale-105"
+        style={{
+          bottom: "calc(1.25rem + env(safe-area-inset-bottom))",
+          right: "calc(1.25rem + env(safe-area-inset-right))",
+        }}
       >
         <Bot size={25} />
       </button>
       {open && (
         <div
-          className={`fixed bottom-5 right-5 z-[60] w-[calc(100vw-2rem)] max-w-sm overflow-hidden rounded-2xl border border-[#00ff85]/30 bg-[#111a25] text-white shadow-2xl ${minimized ? "h-auto" : "h-[min(620px,calc(100vh-2rem))]"}`}
+          className={`fixed z-[60] flex w-[min(24rem,calc(100vw-2rem))] max-w-sm flex-col overflow-hidden rounded-2xl border border-[#00ff85]/30 bg-[#111a25] text-white shadow-2xl ${minimized ? "h-auto" : "h-[min(620px,calc(100dvh-2rem))] max-h-[calc(100dvh-2rem)]"}`}
+          style={{
+            bottom: "calc(1.25rem + env(safe-area-inset-bottom))",
+            right: "calc(1.25rem + env(safe-area-inset-right))",
+          }}
         >
           <div className="flex items-center justify-between border-b border-white/10 bg-[#16252c] px-4 py-3">
             <div className="flex items-center gap-2">
@@ -197,8 +206,7 @@ export default function AIChatBot() {
           {!minimized && (
             <>
               <div
-                className="flex-1 space-y-3 overflow-y-auto p-4"
-                style={{ height: "calc(min(620px, 100vh - 2rem) - 132px)" }}
+                className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-4"
               >
                 {!messages.length && (
                   <div className="rounded-xl border border-white/10 bg-white/[0.04] p-3 text-sm text-slate-300">
@@ -222,6 +230,15 @@ export default function AIChatBot() {
                 {error && (
                   <div className="rounded-lg border border-red-400/30 bg-red-400/10 p-2 text-xs text-red-200">
                     {error}
+                      {conversation && input.trim() && !loading && (
+                        <button
+                          type="button"
+                          onClick={() => send({ preventDefault: () => {} })}
+                          className="ml-2 underline"
+                        >
+                          Retry
+                        </button>
+                      )}
                     <button
                       type="button"
                       onClick={() => setError("")}
@@ -235,7 +252,7 @@ export default function AIChatBot() {
               </div>
               <form
                 onSubmit={send}
-                className="flex gap-2 border-t border-white/10 p-3"
+                className="flex shrink-0 gap-2 border-t border-white/10 p-3"
               >
                 <input
                   value={input}

@@ -27,7 +27,8 @@ export default function Header() {
   };
   const name = user?.first_name || user?.username || "User";
   return (
-    <header className="fixed left-0 right-0 top-0 z-50 border-b border-white/10 bg-[#171425]/80 px-4 py-2 backdrop-blur-md sm:px-8">
+    <>
+      <header className="fixed left-0 right-0 top-0 z-50 border-b border-white/10 bg-[#171425]/80 px-4 py-2 backdrop-blur-md sm:px-8">
       <div className="mx-auto flex max-w-7xl items-center justify-between">
         <Link
           to="/home"
@@ -150,7 +151,8 @@ export default function Header() {
           )}
         </div>
       </div>
+      </header>
       <AIChatBot />
-    </header>
+    </>
   );
 }
