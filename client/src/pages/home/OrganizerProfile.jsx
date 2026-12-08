@@ -16,7 +16,7 @@ import Sidebar from "../../components/layout/profile/OrganizerProfile";
 
 const formatTime = (value) => (value ? value.slice(0, 5) : "—");
 
-function EventCard({ event, onCancel }) {
+export function OrganizerEventCard({ event, onCancel }) {
   const cancelled = event.status === "CANCELLED";
   const startAt = new Date(`${event.start_date}T${event.start_time || "00:00"}`);
   const hoursUntilStart = (startAt.getTime() - Date.now()) / (1000 * 60 * 60);
@@ -231,7 +231,7 @@ export default function OrganizerProfile() {
               </p>
             ) : events.length ? (
               events.map((event) => (
-                <EventCard
+                <OrganizerEventCard
                   key={event.id}
                   event={event}
                   onCancel={setSelectedCancel}
@@ -251,7 +251,7 @@ export default function OrganizerProfile() {
           <div className="mt-5 space-y-3">
             {pending.length ? (
               pending.map((event) => (
-                <EventCard
+                <OrganizerEventCard
                   key={event.id}
                   event={event}
                   onCancel={setSelectedCancel}
