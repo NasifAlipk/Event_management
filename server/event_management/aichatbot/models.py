@@ -1,8 +1,6 @@
 import uuid
-
 from django.conf import settings
 from django.db import models
-
 
 class Conversation(models.Model):
     public_id = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
@@ -14,7 +12,6 @@ class Conversation(models.Model):
 
     class Meta:
         ordering = ("-updated_at",)
-
 
 class Message(models.Model):
     class Role(models.TextChoices):
