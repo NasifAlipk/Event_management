@@ -9,7 +9,6 @@ from django.utils import timezone
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
-
 from event.models import Event
 from ticket.models import Ticket
 from .models import Conversation, Message
@@ -116,6 +115,7 @@ def application_context(request, user_message):
     return "\n\n".join(sections)
 
 
+# In this we already set the replay for the users
 def generate_reply(request, history, user_message):
     api_key = getattr(settings, "GEMINI_API_KEY", os.getenv("GEMINI_API_KEY", ""))
     if not api_key:
