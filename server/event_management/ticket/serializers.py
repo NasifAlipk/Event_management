@@ -47,9 +47,13 @@ class AdminTicketSerializer(TicketSerializer):
     purchased_date = serializers.DateTimeField(source="created_at", read_only=True)
     total_ticket_price = serializers.DecimalField(source="order.total", max_digits=12, decimal_places=2, read_only=True)
     payment_method = serializers.SerializerMethodField()
+    check_in_status = serializers.SerializerMethodField()
 
     def get_payment_method(self, obj):
         return "Stripe" if obj.order.stripe_session_id else "Wallet"
 
+    def get_check_in_status(self, obj):
+        return "checked_in" if getattr(obj, "check_in_exists", False) else "not_checked_in"
+
     class Meta(TicketSerializer.Meta):
-        fields = TicketSerializer.Meta.fields + ("purchased_date", "total_ticket_price", "payment_method")
+        fields = TicketSerializer.Meta.fields + ("purchased_date", "total_ticket_price", "payment_method", "check_in_status")

@@ -8,11 +8,13 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from django.core.paginator import Paginator
+from django.db.models import Exists, OuterRef
 
 from .models import Ticket
 from .permissions import IsAdministrator
 from .serializers import AdminTicketSerializer, TicketSerializer
 from profile.services import cancellation_allowed
+from ticketverification.models import TicketCheckIn
 
 
 class MyTicketsView(APIView):
@@ -126,7 +128,9 @@ class AdminTicketsView(APIView):
     permission_classes = (IsAuthenticated, IsAdministrator)
 
     def get(self, request):
-        tickets = Ticket.objects.select_related("event", "user", "order").order_by("-created_at", "-id")
+        tickets = Ticket.objects.select_related("event", "user", "order").annotate(
+            check_in_exists=Exists(TicketCheckIn.objects.filter(ticket_id=OuterRef("pk")))
+        ).order_by("-created_at", "-id")
         ticket_stats = {
             "total": Ticket.objects.count(),
             "valid": Ticket.objects.filter(status=Ticket.Status.VALID).count(),
