@@ -41,9 +41,10 @@ export default function Layout({ children }) {
             ["Events", CalendarDays, "/admin/events"],
             ["Tickets", Ticket, "/admin/tickets"],
             ["Coupons", BadgeDollarSign, "/admin/coupons"],
-            ["Achievements", BarChart3],
+            // ["Achievements", BarChart3],
             ["Finance", Coins, "/admin/finance"],
-            ["Subscription", Settings, "/admin/subscription"],
+            ["Subscription", BarChart3, "/admin/subscription"],
+            // ["Subscription", Settings, "/admin/subscription"],
           ].map(([label, Icon, path]) =>
             path ? (
               item(path, label, Icon)
