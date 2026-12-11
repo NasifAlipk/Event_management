@@ -12,6 +12,7 @@ from event.models import Event
 from event.serializers import EventSerializer
 from ticket.models import Ticket
 from ticket.serializers import TicketSerializer
+from .models import TicketCheckIn
 
 
 def organizer_only(request):
@@ -106,9 +107,19 @@ class ApproveOrganizerTicketView(APIView):
                 result = {**result, "verification_status": "INVALID", "can_approve": False}
             if not result["can_approve"]:
                 return Response({"detail": "This ticket is not eligible for entry.", **result}, status=400)
-            ticket.status = Ticket.Status.USED
-            ticket.used_at = timezone.now()
-            ticket.save(update_fields=("status", "used_at"))
+            checked_in_at = timezone.now()
+            booking_tickets = list(Ticket.objects.select_for_update().filter(
+                order_id=ticket.order_id, event_id=event_id, status=Ticket.Status.VALID,
+            ))
+            for booking_ticket in booking_tickets:
+                TicketCheckIn.objects.get_or_create(
+                    ticket=booking_ticket,
+                    defaults={"organizer": request.user, "checked_in_at": checked_in_at},
+                )
+            Ticket.objects.filter(
+                order_id=ticket.order_id, event_id=event_id, status=Ticket.Status.VALID,
+            ).update(status=Ticket.Status.USED, used_at=checked_in_at)
+            ticket.refresh_from_db()
         return Response({"detail": "Entry approved successfully.", **ticket_result(ticket, request)})
 
 

@@ -10,6 +10,7 @@ const TABLE_HEADINGS = [
   "Purchased Date",
   "Total Price",
   "Payment Method",
+  "Check In Status",
   "Status",
 ];
 
@@ -96,7 +97,7 @@ export default function Tickets() {
               </div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[900px] text-left text-sm">
+                <table className="w-full min-w-[1080px] text-left text-sm">
                   <thead className="border-b border-white/10 bg-white/[0.02] text-xs uppercase text-slate-400">
                     <tr>
                       {TABLE_HEADINGS.map((heading) => (
@@ -139,6 +140,19 @@ export default function Tickets() {
                           </td>
                           <td className="px-6 py-4 text-slate-300">
                             {ticket.payment_method || "—"}
+                          </td>
+                          <td className="px-6 py-4">
+                            <span
+                              className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-medium ${
+                                ticket.check_in_status === "checked_in"
+                                  ? "border border-emerald-400/20 bg-emerald-400/10 text-emerald-300"
+                                  : "border border-slate-400/20 bg-slate-400/10 text-slate-300"
+                              }`}
+                            >
+                              {ticket.check_in_status === "checked_in"
+                                ? "CHECKED IN"
+                                : "NOT CHECKED IN"}
+                            </span>
                           </td>
                           <td className="px-6 py-4">
                             <span
