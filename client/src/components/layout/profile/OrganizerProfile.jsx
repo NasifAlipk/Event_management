@@ -67,14 +67,13 @@ export default function OrganizerProfileLayout() {
           Coupon
         </Link>
 
-        <button
-          type="button"
-          disabled
-          className="flex w-full items-center gap-2 rounded-lg px-4 py-2.5 text-left text-slate-500"
+'        <Link
+          to="/organizer-wallet"
+          className={`flex w-full items-center gap-2 rounded-lg px-4 py-2.5 text-left ${location.pathname.startsWith("/organizer-wallet") ? "bg-[#00ff85] text-black" : "text-slate-300 hover:bg-white/10"}`}
         >
           <Wallet size={16} />
           Wallet
-        </button>
+        </Link>'
 
         <button
           type="button"
@@ -88,3 +87,5 @@ export default function OrganizerProfileLayout() {
     </aside>
   );
 }
+
+

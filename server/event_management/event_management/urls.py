@@ -24,7 +24,10 @@ urlpatterns = [
     path('api/ticket-verification/', include('ticketverification.urls')),
     path('api/chatbot/', include('aichatbot.urls')),
     path('api/finance/', include('finance.urls')),
+    path('api/organizer-wallet/', include('organizerwallet.urls')),
 ]
 
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+
+

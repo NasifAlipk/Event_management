@@ -18,6 +18,7 @@ import OrganizerApplication from "../../pages/home/OrganizerApplication.jsx";
 import GlobalProfile from "../../pages/home/GlobalProfile.jsx";
 import HomeEntry from "../../pages/home/HomeEntry.jsx";
 import UserWallet from "../../pages/wallet/UserWallet.jsx";
+import OrgainzerWallet from "../../pages/wallet/OrgainzerWallet.jsx";
 import MyTickets from "../../pages/MyTickets/MyTickets.jsx";
 import MyEvents from "../../pages/MyEvents/MyEvents.jsx";
 import EventQRScanner from "../../pages/MyEvents/EventQRScanner.jsx";
@@ -51,8 +52,11 @@ export const userRoutes = [
         <Route path="/subscription/checkout" element={<SubscriptionCheckout />} />
         <Route path="/subscription/checkout/success" element={<SubscriptionPaymentResult />} />
         <Route path="/wallet" element={<UserWallet />} />
+        <Route path="/organizer-wallet" element={<OrgainzerWallet />} />
         <Route path="/apply-organizer" element={<OrganizerApplication />} />
       </Route>
     </Route>
   ),
 ];
+
+
