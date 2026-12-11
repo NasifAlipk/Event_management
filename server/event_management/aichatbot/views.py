@@ -93,6 +93,7 @@ def _event_context(request, user_message):
 
 
 def application_context(request, user_message):
+    # when the user give any question to the ai and Your backend checks the keywords in the knowledge and after that this view match any then give the resopnse for that
     sections = [relevant_knowledge(user_message)]
     if _is_discovery_question(user_message):
         sections.append(_event_context(request, user_message))

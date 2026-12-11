@@ -1,9 +1,3 @@
-"""Small, verified knowledge base for the Eventora support assistant.
-
-Keep this file focused on user-visible behaviour.  It is intentionally separate
-from the prompt builder so routes and workflows can be updated without changing
-Gemini integration code.
-"""
 
 SECTIONS = {
     "general": (
