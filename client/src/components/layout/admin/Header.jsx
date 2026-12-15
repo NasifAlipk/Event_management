@@ -44,15 +44,7 @@ export default function Header({ onMenuClick }) {
           <h1 className="text-lg font-semibold text-white">{title}</h1>
         </div>
         <div className="ml-auto flex items-center gap-2 sm:gap-3">
-          <label className="hidden items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-3 text-slate-400 lg:flex">
-            <Search size={16} />
-            <input
-              aria-label="Search"
-              placeholder="Search"
-              className="w-36 bg-transparent py-2 text-sm text-white outline-none placeholder:text-slate-500"
-            />
-          </label>
-          <IconButton label="Notifications" badge="">
+          {/* <IconButton label="Notifications" badge="">
             <Bell size={18} />
           </IconButton>
           <IconButton
@@ -60,7 +52,7 @@ export default function Header({ onMenuClick }) {
             onClick={() => setDarkMode((value) => !value)}
           >
             {darkMode ? <Sun size={18} /> : <Moon size={18} />}
-          </IconButton>
+          </IconButton> */}
           <Link
             to="/admin/profile"
             className="ml-1 flex items-center gap-2 rounded-xl border border-white/10 py-1 pl-1 pr-3 transition hover:border-[#00ff85]/40 hover:bg-white/[0.05]"
