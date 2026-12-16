@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import Layout from "../../components/layout/admin/Layout";
 import api from "../../services/api";
 
-const PAGE_SIZE = 9;
+const PAGE_SIZE = 8;
 
 export default function Customers() {
   const [customers, setCustomers] = useState([]);

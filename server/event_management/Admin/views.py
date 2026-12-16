@@ -34,7 +34,7 @@ class AdminUsersView(APIView):
 class AdminCustomersView(AdminUsersView):
     def get(self, request):
         users = User.objects.filter(role=User.Role.USER).order_by("-last_login", "-date_joined")
-        page_size = 9
+        page_size = 8
         try:
             page = max(int(request.query_params.get("page", 1)), 1)
         except (TypeError, ValueError):
