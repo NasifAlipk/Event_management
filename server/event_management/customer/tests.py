@@ -7,7 +7,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 
 from accounts.authentication import AccountBlockedAuthenticationFailed, CookieJWTAuthentication
 from accounts.models import User
-from accounts.views import GoogleLoginView, LoginView, RefreshView
+from accounts.views import AdminLoginView, GoogleLoginView, LoginView, RefreshView
 
 
 class CustomerManagementApiTests(TestCase):
@@ -116,3 +116,28 @@ class CustomerManagementApiTests(TestCase):
             )
             response = LoginView.as_view()(request)
             self.assertEqual(response.status_code, 200)
+
+    def test_admin_login_returns_jwt_cookies_and_rejects_non_admin(self):
+        factory = RequestFactory()
+        self.admin.set_password('AdminPass123!')
+        self.admin.save(update_fields=('password',))
+
+        request = factory.post(
+            '/api/auth/admin/login/',
+            data=json.dumps({'username': self.admin.username, 'password': 'AdminPass123!'}),
+            content_type='application/json',
+        )
+        response = AdminLoginView.as_view()(request)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data['user']['role'], User.Role.ADMIN)
+        self.assertTrue(response.cookies['access_token']['httponly'])
+        self.assertTrue(response.cookies['refresh_token']['httponly'])
+
+        request = factory.post(
+            '/api/auth/admin/login/',
+            data=json.dumps({'username': self.active_customer.username, 'password': 'CustomerPass123!'}),
+            content_type='application/json',
+        )
+        denied_response = AdminLoginView.as_view()(request)
+        self.assertEqual(denied_response.status_code, 400)
