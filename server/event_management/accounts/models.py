@@ -9,9 +9,14 @@ class User(AbstractUser):
         ORGANIZER = 'ORGANIZER', 'Organizer'
         ADMIN = 'ADMIN', 'Administrator'
 
+    class CustomerStatus(models.TextChoices):
+        ACTIVE = 'ACTIVE', 'Active'
+        BLOCKED = 'BLOCKED', 'Blocked'
+
     email = models.EmailField(unique=True)
     profile_picture = models.TextField(blank=True, default='')
     role = models.CharField(max_length=16, choices=Role.choices, default=Role.USER)
+    customer_status = models.CharField(max_length=10, choices=CustomerStatus.choices, default=CustomerStatus.ACTIVE)
 
     def save(self, *args, **kwargs):
         if self.is_superuser:

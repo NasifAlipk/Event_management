@@ -52,6 +52,7 @@ INSTALLED_APPS = [
     'aichatbot',
     'finance',
     'organizerwallet',
+    'customer',
 ]
 
 MIDDLEWARE = [

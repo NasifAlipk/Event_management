@@ -17,7 +17,7 @@ export default function ConfirmModal({
   cancelLabel = "Cancel",
 }) {
   const rejecting = type === "reject";
-  const danger = rejecting || type === "cancel";
+  const danger = rejecting || type === "cancel" || type === "block";
   const validReason =
     !rejecting || reason.trim().length >= 5;
 

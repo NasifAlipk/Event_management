@@ -23,6 +23,11 @@ api.interceptors.response.use(
   (response) => response,
   async (error) => {
     const request = error.config;
+    const blockedCode = error.response?.data?.code;
+    if (blockedCode === "account_blocked" || blockedCode?.[0] === "account_blocked") {
+      window.dispatchEvent(new CustomEvent("eventora:account-blocked"));
+      return Promise.reject(error);
+    }
     const noRefresh = [
       "/auth/login/",
       "/auth/admin/login/",

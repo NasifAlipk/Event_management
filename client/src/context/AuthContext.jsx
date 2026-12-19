@@ -1,11 +1,23 @@
 import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 
 import { authApi } from "../services/auth";
 import { AuthContext } from "./authContext";
 
 export function AuthProvider({ children }) {
+  const navigate = useNavigate();
   const [user, setUser] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const handleBlockedAccount = () => {
+      setUser(null);
+      authApi.logout().catch(() => {});
+      navigate("/login", { replace: true, state: { accountBlocked: true } });
+    };
+    window.addEventListener("eventora:account-blocked", handleBlockedAccount);
+    return () => window.removeEventListener("eventora:account-blocked", handleBlockedAccount);
+  }, [navigate]);
 
   useEffect(() => {
     async function restoreSession() {

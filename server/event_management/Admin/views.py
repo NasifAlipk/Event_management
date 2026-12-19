@@ -5,6 +5,7 @@ from rest_framework.views import APIView
 from accounts.models import User
 from accounts.permissions import IsAdministrator
 from accounts.serializers import UserSerializer
+from customer.views import CustomerListView
 
 class AdminProfileView(APIView):
     permission_classes = (IsAuthenticated, IsAdministrator)
@@ -31,27 +32,8 @@ class AdminUsersView(APIView):
         users = User.objects.order_by("-last_login", "-date_joined")
         return Response({"users": UserSerializer(users, many=True).data})
 
-class AdminCustomersView(AdminUsersView):
-    def get(self, request):
-        users = User.objects.filter(role=User.Role.USER).order_by("-last_login", "-date_joined")
-        page_size = 8
-        try:
-            page = max(int(request.query_params.get("page", 1)), 1)
-        except (TypeError, ValueError):
-            page = 1
-        total = users.count()
-        total_pages = max((total + page_size - 1) // page_size, 1)
-        page = min(page, total_pages)
-        page_users = users[(page - 1) * page_size:page * page_size]
-        return Response({
-            "users": UserSerializer(page_users, many=True).data,
-            "count": total,
-            "page": page,
-            "page_size": page_size,
-            "total_pages": total_pages,
-            "next": page < total_pages,
-            "previous": page > 1,
-        })
+class AdminCustomersView(CustomerListView):
+    """Keep the original admin URL as a compatibility alias."""
 
 
 
