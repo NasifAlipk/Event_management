@@ -84,6 +84,7 @@ export default function EventQRScanner() {
 
   return (
     <>
+    
       <Header />
       <main className="min-h-screen bg-[#0d1420] px-4 pb-16 pt-24 text-white sm:px-8">
         <div className="mx-auto grid max-w-7xl gap-5 lg:grid-cols-[210px_1fr]">

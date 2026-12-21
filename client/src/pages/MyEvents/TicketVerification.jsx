@@ -1,6 +1,5 @@
 import { useState } from "react";
-import {
-  ArrowLeft,
+import {ArrowLeft,
   CalendarDays,
   Check,
   CheckCircle2,
@@ -12,6 +11,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
+
 
 import Header from "../../components/home/Header";
 import Sidebar from "../../components/layout/profile/OrganizerProfile";

@@ -9,7 +9,6 @@ import {
   X,
 } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
-
 import Header from "../../components/home/Header";
 import Sidebar from "../../components/layout/profile/OrganizerProfile";
 import ConfirmModal from "../../components/ui/ConfirmModal";
