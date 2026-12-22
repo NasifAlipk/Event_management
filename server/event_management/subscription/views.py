@@ -11,9 +11,10 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from accounts.permissions import IsAdministrator
 from wallet.models import Wallet, WalletTransaction
 from .models import SubscriptionPayment, SubscriptionPlan, UserSubscription
-from .serializers import SubscriptionPlanSerializer, UserSubscriptionSerializer
+from .serializers import SubscriptionPlanPriceUpdateSerializer, SubscriptionPlanSerializer, UserSubscriptionSerializer
 from .services import handle_stripe_subscription_event, subscription_purchase_error, subscription_purchase_status, usage_for_user
 
 stripe.api_key = settings.STRIPE_SECRET_KEY
@@ -35,6 +36,42 @@ class PlansView(APIView):
 
     def get(self, request):
         return Response({"plans": SubscriptionPlanSerializer(SubscriptionPlan.objects.filter(is_active=True), many=True).data})
+
+
+class AdminSubscriptionPlansView(APIView):
+    permission_classes = (IsAuthenticated, IsAdministrator)
+    plan_codes = ("vip", "premium")
+
+    @classmethod
+    def plans_by_code(cls, lock=False):
+        plans = SubscriptionPlan.objects.filter(code__in=cls.plan_codes)
+        if lock:
+            plans = plans.select_for_update()
+        return {plan.code: plan for plan in plans.order_by("code")}
+
+    def get(self, request):
+        plans = self.plans_by_code()
+        if len(plans) != len(self.plan_codes):
+            return Response({"detail": "VIP and Premium subscription plans must both exist."}, status=404)
+        return Response({"plans": SubscriptionPlanSerializer([plans[code] for code in self.plan_codes], many=True).data})
+
+    def put(self, request):
+        with transaction.atomic():
+            plans = self.plans_by_code(lock=True)
+            if len(plans) != len(self.plan_codes):
+                return Response({"detail": "VIP and Premium subscription plans must both exist."}, status=404)
+
+            serializer = SubscriptionPlanPriceUpdateSerializer(
+                data=request.data,
+                context={"plans": plans},
+            )
+            serializer.is_valid(raise_exception=True)
+            for code in self.plan_codes:
+                plan = plans[code]
+                plan.price = serializer.validated_data[f"{code}_price"]
+                plan.save(update_fields=("price",))
+
+        return Response({"plans": SubscriptionPlanSerializer([plans[code] for code in self.plan_codes], many=True).data})
 
 
 class SubscriptionQuoteView(APIView):
@@ -59,9 +96,6 @@ class WalletSubscriptionPaymentView(APIView):
     permission_classes = (IsAuthenticated,)
 
     def post(self, request):
-        plan = SubscriptionPlan.objects.filter(code=request.data.get("plan"), is_active=True).first()
-        if not plan:
-            return Response({"detail": "This subscription plan is unavailable."}, status=404)
         reference = str(request.data.get("idempotency_key") or "").strip() or str(uuid.uuid4())
         transaction_reference = f"SUBSCRIPTION:{request.user.id}:{reference}"
         with transaction.atomic():
@@ -69,6 +103,9 @@ class WalletSubscriptionPaymentView(APIView):
             previous = UserSubscription.objects.filter(user=request.user, transaction_reference=transaction_reference).select_related("plan").first()
             if previous:
                 return Response({"status": previous.payment_status, "subscription": UserSubscriptionSerializer(previous).data})
+            plan = SubscriptionPlan.objects.select_for_update().filter(code=request.data.get("plan"), is_active=True).first()
+            if not plan:
+                return Response({"detail": "This subscription plan is unavailable."}, status=404)
             restriction = subscription_purchase_error(user)
             if restriction:
                 return Response(restriction, status=400)
@@ -89,16 +126,16 @@ class StripeSubscriptionSessionView(APIView):
     permission_classes = (IsAuthenticated,)
 
     def post(self, request):
-        plan = SubscriptionPlan.objects.filter(code=request.data.get("plan"), is_active=True).first()
-        if not plan or plan.code == "starter":
-            return Response({"detail": "Select an available paid subscription plan."}, status=400)
-        values = quote(plan, "STRIPE")
         reference = f"SUBSCRIPTION_STRIPE:{request.user.id}:{uuid.uuid4()}"
         with transaction.atomic():
             user = get_user_model().objects.select_for_update().get(pk=request.user.pk)
+            plan = SubscriptionPlan.objects.select_for_update().filter(code=request.data.get("plan"), is_active=True).first()
+            if not plan or plan.code == "starter":
+                return Response({"detail": "Select an available paid subscription plan."}, status=400)
             restriction = subscription_purchase_error(user)
             if restriction:
                 return Response(restriction, status=400)
+            values = quote(plan, "STRIPE")
             payment = SubscriptionPayment.objects.create(user=user, plan=plan, payment_method="STRIPE", amount=values["total"], tax_amount=values["tax"], status="PENDING", reference=reference)
         try:
             session = stripe.checkout.Session.create(

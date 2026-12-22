@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { Search, Users, Crown, Sparkles, Clock3 } from "lucide-react";
+import { CheckCircle2, Pencil, Search, Users, Crown, Sparkles, Clock3, X } from "lucide-react";
 
 import Layout from "../../components/layout/admin/Layout";
+import SubscriptionPlanPriceModal from "../../components/admin/SubscriptionPlanPriceModal";
 import { subscriptionReportApi } from "../../services/subscriptionReport";
 
 const date = (value) =>
@@ -37,6 +38,8 @@ export default function Subscription() {
   const [filters, setFilters] = useState({ q: "", plan: "ALL", page: 1 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [showPlanModal, setShowPlanModal] = useState(false);
+  const [priceNotice, setPriceNotice] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -62,6 +65,7 @@ export default function Subscription() {
             Subscriptions
           </p>
           <h1 className="mt-2 text-3xl font-light">Subscription Overview</h1>
+          {priceNotice && <div role="status" className="mt-5 flex items-center justify-between gap-3 rounded-xl border border-[#00ff85]/25 bg-[#00ff85]/10 px-4 py-3 text-sm text-[#b8ffdf]"><span className="flex items-center gap-2"><CheckCircle2 size={18} className="shrink-0 text-[#00ff85]" />{priceNotice}</span><button type="button" aria-label="Dismiss notification" onClick={() => setPriceNotice("")} className="rounded p-1 text-slate-300 hover:bg-white/10"><X size={17} /></button></div>}
 
           <section className="mt-7 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {cards.map(([key, label, Icon, color]) => (
@@ -94,7 +98,7 @@ export default function Subscription() {
                 />
               </label>
             </div>
-            <div className="border-b border-white/10 p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 p-5">
               <select
                 value={filters.plan}
                 onChange={(event) => update("plan", event.target.value)}
@@ -104,6 +108,14 @@ export default function Subscription() {
                 <option value="VIP">VIP</option>
                 <option value="PREMIUM">Premium</option>
               </select>
+              <button
+                type="button"
+                onClick={() => { setPriceNotice(""); setShowPlanModal(true); }}
+                className="inline-flex items-center justify-center gap-2 rounded-lg border border-[#00ff85]/40 bg-[#00ff85]/10 px-4 py-2 text-sm font-semibold text-[#00ff85] transition hover:border-[#00ff85] hover:bg-[#00ff85]/20"
+              >
+                <Pencil size={16} />
+                Subscription Plan
+              </button>
             </div>
             {error && <p className="p-5 text-sm text-red-300">{error}</p>}
             <div className="overflow-x-auto">
@@ -216,6 +228,7 @@ export default function Subscription() {
           </section>
         </div>
       </main>
+      {showPlanModal && <SubscriptionPlanPriceModal onClose={() => setShowPlanModal(false)} onSaved={() => { setShowPlanModal(false); setPriceNotice("Subscription plan prices updated successfully."); }} />}
     </Layout>
   );
 }
