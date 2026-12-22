@@ -1,7 +1,9 @@
 from datetime import timedelta
 from decimal import Decimal
 import logging
+import math
 
+from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.db.models import Count
 from django.utils.timezone import localdate
@@ -17,6 +19,68 @@ LIMITS = {
     "vip": {"events_created": 25, "coupons_created": 10, "events_booked": 25},
     "premium": {"events_created": None, "coupons_created": None, "events_booked": None},
 }
+
+PURCHASE_RESTRICTION_DAYS = 30
+
+
+def subscription_purchase_status(user, now=None):
+    """Return whether a USER/ORGANIZER may start another paid plan purchase."""
+    role = getattr(user, "role", None)
+    User = get_user_model()
+    if role not in (User.Role.USER, User.Role.ORGANIZER):
+        return {"eligible": True, "code": None, "detail": None}
+
+    now = now or timezone.now()
+    pending = SubscriptionPayment.objects.filter(
+        user=user, payment_method="STRIPE", status="PENDING",
+    ).select_related("plan").order_by("-created_at").first()
+    if pending:
+        return {
+            "eligible": False,
+            "code": "subscription_payment_pending",
+            "detail": f"Your {pending.plan.name} subscription payment is still being processed. Please complete or wait for it to expire before starting another purchase.",
+            "pending_payment": True,
+        }
+
+    cutoff = now - timedelta(days=PURCHASE_RESTRICTION_DAYS)
+    recent = UserSubscription.objects.filter(
+        user=user,
+        plan__code__in=("vip", "premium"),
+        payment_status="PAID",
+        starts_at__gt=cutoff,
+        starts_at__lte=now,
+    ).select_related("plan").order_by("-starts_at").first()
+    if not recent:
+        return {"eligible": True, "code": None, "detail": None}
+
+    available_at = recent.starts_at + timedelta(days=PURCHASE_RESTRICTION_DAYS)
+    remaining_seconds = max(0, math.ceil((available_at - now).total_seconds()))
+    return {
+        "eligible": remaining_seconds == 0,
+        "code": "subscription_restricted" if remaining_seconds else None,
+        "detail": (
+            f"Your {recent.plan.name} subscription was recently purchased. You can purchase or switch to another plan after the 30-day subscription period is completed."
+            if remaining_seconds else None
+        ),
+        "plan_name": recent.plan.name,
+        "restriction_until": available_at,
+        "remaining_seconds": remaining_seconds,
+        "pending_payment": False,
+    }
+
+
+def subscription_purchase_error(user, now=None):
+    status = subscription_purchase_status(user, now=now)
+    if status["eligible"]:
+        return None
+    return {
+        "detail": status["detail"],
+        "code": status["code"],
+        "plan_name": status.get("plan_name"),
+        "restriction_until": status.get("restriction_until"),
+        "remaining_seconds": status.get("remaining_seconds"),
+        "pending_payment": status.get("pending_payment", False),
+    }
 
 
 def current_subscription(user):
@@ -86,8 +150,13 @@ def handle_stripe_subscription_event(event_type, session):
     if not payment_id:
         return False
     with transaction.atomic():
-        # Lock only the payment row. PostgreSQL cannot apply FOR UPDATE to the
-        # nullable outer join produced by select_related("subscription").
+        payment_owner = SubscriptionPayment.objects.filter(id=payment_id, payment_method="STRIPE").values_list("user_id", flat=True).first()
+        if payment_owner is None:
+            return False
+        # Serialize activation with purchase requests for this account.
+        locked_user = get_user_model().objects.select_for_update().filter(pk=payment_owner).first()
+        if locked_user is None:
+            return False
         payment = SubscriptionPayment.objects.select_for_update().filter(id=payment_id, payment_method="STRIPE").first()
         if payment is None:
             return False
@@ -103,6 +172,8 @@ def handle_stripe_subscription_event(event_type, session):
             return False
         if event_type == "checkout.session.completed":
             if payment.status == "PAID" and payment.subscription_id and payment.subscription.status == UserSubscription.Status.ACTIVE:
+                return True
+            if payment.status != "PENDING":
                 return True
             if session.get("payment_status") != "paid":
                 payment.status = "FAILED"

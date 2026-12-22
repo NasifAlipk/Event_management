@@ -1,6 +1,7 @@
 import uuid
 import stripe
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from datetime import timedelta
 from decimal import Decimal, ROUND_HALF_UP
 
@@ -13,7 +14,7 @@ from rest_framework.views import APIView
 from wallet.models import Wallet, WalletTransaction
 from .models import SubscriptionPayment, SubscriptionPlan, UserSubscription
 from .serializers import SubscriptionPlanSerializer, UserSubscriptionSerializer
-from .services import current_subscription, handle_stripe_subscription_event, usage_for_user
+from .services import handle_stripe_subscription_event, subscription_purchase_error, subscription_purchase_status, usage_for_user
 
 stripe.api_key = settings.STRIPE_SECRET_KEY
 
@@ -40,12 +41,12 @@ class SubscriptionQuoteView(APIView):
     permission_classes = (IsAuthenticated,)
 
     def post(self, request):
+        restriction = subscription_purchase_error(request.user)
+        if restriction:
+            return Response(restriction, status=400)
         plan = SubscriptionPlan.objects.filter(code=request.data.get("plan"), is_active=True).first()
         if not plan:
             return Response({"detail": "This subscription plan is unavailable."}, status=404)
-        active = current_subscription(request.user)
-        if active and active.plan_id == plan.id:
-            return Response({"detail": f"Your {plan.name} plan is already active."}, status=400)
         method = str(request.data.get("payment_method", "WALLET")).upper()
         if method not in ("WALLET", "STRIPE"):
             return Response({"detail": "Select a valid payment method."}, status=400)
@@ -61,15 +62,16 @@ class WalletSubscriptionPaymentView(APIView):
         plan = SubscriptionPlan.objects.filter(code=request.data.get("plan"), is_active=True).first()
         if not plan:
             return Response({"detail": "This subscription plan is unavailable."}, status=404)
-        active = current_subscription(request.user)
-        if active and active.plan_id == plan.id:
-            return Response({"detail": f"Your {plan.name} plan is already active."}, status=400)
         reference = str(request.data.get("idempotency_key") or "").strip() or str(uuid.uuid4())
         transaction_reference = f"SUBSCRIPTION:{request.user.id}:{reference}"
         with transaction.atomic():
+            user = get_user_model().objects.select_for_update().get(pk=request.user.pk)
             previous = UserSubscription.objects.filter(user=request.user, transaction_reference=transaction_reference).select_related("plan").first()
             if previous:
                 return Response({"status": previous.payment_status, "subscription": UserSubscriptionSerializer(previous).data})
+            restriction = subscription_purchase_error(user)
+            if restriction:
+                return Response(restriction, status=400)
             values = quote(plan, "WALLET")
             wallet, _ = Wallet.objects.select_for_update().get_or_create(user=request.user)
             if wallet.balance < values["total"]:
@@ -90,12 +92,14 @@ class StripeSubscriptionSessionView(APIView):
         plan = SubscriptionPlan.objects.filter(code=request.data.get("plan"), is_active=True).first()
         if not plan or plan.code == "starter":
             return Response({"detail": "Select an available paid subscription plan."}, status=400)
-        active = current_subscription(request.user)
-        if active and active.plan_id == plan.id:
-            return Response({"detail": f"Your {plan.name} plan is already active."}, status=400)
         values = quote(plan, "STRIPE")
         reference = f"SUBSCRIPTION_STRIPE:{request.user.id}:{uuid.uuid4()}"
-        payment = SubscriptionPayment.objects.create(user=request.user, plan=plan, payment_method="STRIPE", amount=values["total"], tax_amount=values["tax"], status="PENDING", reference=reference)
+        with transaction.atomic():
+            user = get_user_model().objects.select_for_update().get(pk=request.user.pk)
+            restriction = subscription_purchase_error(user)
+            if restriction:
+                return Response(restriction, status=400)
+            payment = SubscriptionPayment.objects.create(user=user, plan=plan, payment_method="STRIPE", amount=values["total"], tax_amount=values["tax"], status="PENDING", reference=reference)
         try:
             session = stripe.checkout.Session.create(
                 mode="payment",
@@ -149,3 +153,10 @@ class SubscriptionUsageView(APIView):
             "limits": info["limits"],
             "role": request.user.role,
         })
+
+
+class SubscriptionEligibilityView(APIView):
+    permission_classes = (IsAuthenticated,)
+
+    def get(self, request):
+        return Response(subscription_purchase_status(request.user))

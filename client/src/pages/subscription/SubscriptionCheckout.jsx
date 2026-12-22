@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRight, Check, CreditCard, LockKeyhole, Tag, WalletCards } from "lucide-react";
+import { AlertTriangle, ArrowRight, Check, Clock3, CreditCard, LockKeyhole, Tag, WalletCards } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import ExploreLayout from "../../components/layout/Explore/Layout";
 import { subscriptionApi } from "../../services/subscription";
@@ -7,10 +7,20 @@ import { subscriptionApi } from "../../services/subscription";
 const money = (value) =>
   `\u20b9${Number(value || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}`;
 
+const remainingLabel = (seconds = 0) => {
+  const hours = Math.ceil(seconds / 3600);
+  const days = Math.floor(hours / 24);
+  const leftoverHours = hours % 24;
+  if (days) return `${days} day${days === 1 ? "" : "s"}${leftoverHours ? ` and ${leftoverHours} hour${leftoverHours === 1 ? "" : "s"}` : ""}`;
+  return `${Math.max(1, hours)} hour${hours === 1 ? "" : "s"}`;
+};
+
 export default function SubscriptionCheckout() {
   const [params] = useSearchParams();
   const requestedPlan = params.get("plan");
   const [plans, setPlans] = useState([]);
+  const [eligibility, setEligibility] = useState(null);
+  const [eligibilityLoading, setEligibilityLoading] = useState(true);
   const [planCode, setPlanCode] = useState(requestedPlan || "");
   const [method, setMethod] = useState("WALLET");
   const [quote, setQuote] = useState(null);
@@ -21,29 +31,50 @@ export default function SubscriptionCheckout() {
   const [cancelled] = useState(params.get("cancelled") === "1");
 
   useEffect(() => {
-    subscriptionApi
-      .plans()
+    let mounted = true;
+    subscriptionApi.plans()
       .then(({ data }) => {
         const available = (data.plans || []).filter((plan) => ["vip", "premium"].includes(plan.code));
-        setPlans(available);
-        setPlanCode(available.some((plan) => plan.code === requestedPlan) ? requestedPlan : available[0]?.code || "");
+        if (mounted) {
+          setPlans(available);
+          setPlanCode(available.some((plan) => plan.code === requestedPlan) ? requestedPlan : available[0]?.code || "");
+        }
       })
-      .catch(() => setError("Unable to load subscription plans."))
-      .finally(() => setLoading(false));
+      .catch(() => mounted && setError("Unable to load subscription plans."))
+      .finally(() => mounted && setLoading(false));
+    subscriptionApi.eligibility()
+      .then(({ data }) => mounted && setEligibility(data))
+      .catch(() => mounted && setEligibility({ eligible: false, code: "subscription_status_unavailable" }))
+      .finally(() => mounted && setEligibilityLoading(false));
+    return () => { mounted = false; };
   }, [requestedPlan]);
 
   useEffect(() => {
-    if (!planCode) return;
+    if (!planCode || eligibilityLoading || eligibility?.eligible === false) return;
     subscriptionApi
       .quote({ plan: planCode, payment_method: method })
       .then(({ data }) => {
         setQuote(data);
         setError("");
       })
-      .catch((requestError) =>
-        setError(requestError.response?.data?.detail || "Unable to calculate subscription pricing.")
-      );
-  }, [planCode, method]);
+      .catch((requestError) => {
+        const response = requestError.response?.data;
+        if (response?.code === "subscription_restricted" || response?.code === "subscription_payment_pending") {
+          setEligibility({ eligible: false, ...response });
+          setError("");
+        } else setError("Unable to calculate subscription pricing.");
+      });
+  }, [planCode, method, eligibilityLoading, eligibility?.eligible]);
+
+  const handlePurchaseError = (requestError, fallback) => {
+    const response = requestError.response?.data;
+    if (response?.code === "subscription_restricted" || response?.code === "subscription_payment_pending") {
+      setEligibility({ eligible: false, ...response });
+      setError("");
+      return;
+    }
+    setError(response?.detail || fallback);
+  };
 
   const selected = useMemo(
     () => plans.find((plan) => plan.code === planCode),
@@ -65,7 +96,7 @@ export default function SubscriptionCheckout() {
       setQuote((current) => ({ ...current, wallet_balance: data.wallet_balance }));
       window.setTimeout(() => window.location.assign("/home"), 900);
     } catch (requestError) {
-      setError(requestError.response?.data?.detail || "Unable to complete wallet payment.");
+      handlePurchaseError(requestError, "Unable to complete wallet payment.");
     } finally {
       setPaying(false);
     }
@@ -78,7 +109,7 @@ export default function SubscriptionCheckout() {
       const { data } = await subscriptionApi.payStripe({ plan: planCode });
       window.location.assign(data.checkout_url);
     } catch (requestError) {
-      setError(requestError.response?.data?.detail || "Unable to start Stripe checkout.");
+      handlePurchaseError(requestError, "Unable to start Stripe checkout.");
       setPaying(false);
     }
   };
@@ -98,6 +129,7 @@ export default function SubscriptionCheckout() {
       <main className="min-h-screen bg-[#080d12] px-4 pb-16 pt-24 text-white sm:px-8">
         <div className="mx-auto grid max-w-7xl gap-5 xl:grid-cols-[1.6fr_.8fr]">
           <div className="space-y-5">
+            {eligibility?.eligible === false && <section role="status" className="flex gap-3 rounded-2xl border border-amber-300/25 bg-amber-300/10 p-5 text-amber-100"><AlertTriangle className="mt-0.5 shrink-0 text-amber-300" size={22} /><div><h2 className="font-semibold">{eligibility.pending_payment ? "Payment in Progress" : eligibility.code === "subscription_status_unavailable" ? "Unable to Check Subscription" : "Subscription Already Active"}</h2><p className="mt-1 text-sm leading-6 text-amber-100/80">{eligibility.code === "subscription_status_unavailable" ? "We couldn't verify your subscription status. Please try again shortly." : eligibility.detail || `Your ${eligibility.plan_name || "current"} subscription is within its 30-day period. You can purchase or switch plans when the period is complete.`}</p>{eligibility.restriction_until && <p className="mt-2 flex items-center gap-2 text-xs text-amber-200"><Clock3 size={14} />You can purchase another subscription in {remainingLabel(eligibility.remaining_seconds)} ({new Date(eligibility.restriction_until).toLocaleString()}).</p>}</div></section>}
             <section className="rounded-3xl border border-white/10 bg-[#101820] p-6 shadow-2xl shadow-black/20 sm:p-8">
               <div className="flex items-center gap-4">
                 <CreditCard className="text-[#00f5a0]" size={34} />
@@ -213,7 +245,7 @@ export default function SubscriptionCheckout() {
                 <button
                   type="button"
                   disabled={
-                    paying ||
+                    paying || eligibilityLoading || eligibility?.eligible === false || !quote ||
                     (method === "WALLET" &&
                       Number(quote?.wallet_balance || 0) < Number(quote?.pricing?.total || 0))
                   }
