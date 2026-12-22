@@ -4,6 +4,20 @@ from rest_framework import exceptions
 from rest_framework_simplejwt.authentication import JWTAuthentication
 
 
+ACCOUNT_BLOCKED_MESSAGE = (
+    'Your EventOra account has been temporarily blocked by the administrator. '
+    'You cannot access your account at this time. Please contact our support team for assistance.'
+)
+
+
+class AccountBlockedAuthenticationFailed(exceptions.AuthenticationFailed):
+    default_detail = ACCOUNT_BLOCKED_MESSAGE
+    default_code = 'account_blocked'
+
+    def __init__(self):
+        super().__init__({'detail': self.default_detail, 'code': self.default_code})
+
+
 class CSRFCheck(CsrfViewMiddleware):
     def _reject(self, request, reason):
         return reason
@@ -25,4 +39,7 @@ class CookieJWTAuthentication(JWTAuthentication):
         validated_token = self.get_validated_token(raw_token)
         if request.method not in ('GET', 'HEAD', 'OPTIONS', 'TRACE'):
             self.enforce_csrf(request)
-        return self.get_user(validated_token), validated_token
+        user = self.get_user(validated_token)
+        if user.customer_status == user.CustomerStatus.BLOCKED:
+            raise AccountBlockedAuthenticationFailed()
+        return user, validated_token

@@ -27,6 +27,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 
 from .models import EmailVerificationCode, PendingRegistration, User
 from .permissions import IsAdministrator
+from .authentication import ACCOUNT_BLOCKED_MESSAGE
 from .serializers import (
     LoginSerializer,
     AdminLoginSerializer,
@@ -245,6 +246,8 @@ class GoogleLoginView(APIView):
             if not email:
                 return Response({'detail': 'Google account has no email address.'}, status=status.HTTP_400_BAD_REQUEST)
             user = User.objects.filter(email__iexact=email).first()
+            if user and user.customer_status == user.CustomerStatus.BLOCKED:
+                return Response({'detail': ACCOUNT_BLOCKED_MESSAGE, 'code': 'account_blocked'}, status=status.HTTP_403_FORBIDDEN)
             if not user:
                 username = email.split('@')[0]
                 if User.objects.filter(username=username).exists():
@@ -276,6 +279,10 @@ class RefreshView(APIView):
         try:
             refresh = RefreshToken(refresh_value)
             user = User.objects.get(id=refresh['user_id'], is_active=True)
+            if user.customer_status == user.CustomerStatus.BLOCKED:
+                response = Response({'detail': ACCOUNT_BLOCKED_MESSAGE, 'code': 'account_blocked'}, status=status.HTTP_401_UNAUTHORIZED)
+                clear_auth_cookies(response)
+                return response
             new_refresh = refresh
             if settings.SIMPLE_JWT['ROTATE_REFRESH_TOKENS']:
                 refresh.blacklist()
@@ -291,6 +298,9 @@ class RefreshView(APIView):
 
 
 class LogoutView(APIView):
+    permission_classes = (AllowAny,)
+    authentication_classes = ()
+
     def post(self, request):
         refresh_value = request.COOKIES.get(settings.JWT_REFRESH_COOKIE)
         if refresh_value:

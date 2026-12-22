@@ -4,6 +4,7 @@ from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
 from .models import User
+from .authentication import ACCOUNT_BLOCKED_MESSAGE
 
 
 class UserSerializer(serializers.ModelSerializer):
@@ -106,6 +107,8 @@ class LoginSerializer(TokenObtainPairSerializer):
             raise serializers.ValidationError({'detail': 'The username or password is incorrect.'})
         if not user.is_active:
             raise serializers.ValidationError({'detail': 'Please verify your email before signing in.'})
+        if user.customer_status == user.CustomerStatus.BLOCKED:
+            raise serializers.ValidationError({'detail': ACCOUNT_BLOCKED_MESSAGE, 'code': 'account_blocked'})
         self.user = user
         refresh = self.get_token(user)
         return {'refresh': str(refresh), 'access': str(refresh.access_token), 'user': user}

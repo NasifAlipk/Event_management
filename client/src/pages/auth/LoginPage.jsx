@@ -6,17 +6,19 @@ import { useAuth } from "../../hooks/useAuth";
 import GoogleButton from "../../components/auth/GoogleButton";
 
 export default function LoginPage() {
+  const navigate = useNavigate();
+  const location = useLocation();
   const [form, setForm] = useState({
     username: "",
     password: "",
   });
 
-  const [error, setError] = useState("");
+  const [error, setError] = useState(location.state?.accountBlocked
+    ? "Your EventOra account has been temporarily blocked by the administrator. You cannot access your account at this time. Please contact our support team for assistance."
+    : "");
   const [submitting, setSubmitting] = useState(false);
 
   const { login } = useAuth();
-  const navigate = useNavigate();
-  const location = useLocation();
 
   const submit = async (event) => {
     event.preventDefault();
@@ -33,7 +35,8 @@ export default function LoginPage() {
         replace: true,
       });
     } catch (err) {
-      setError(err.response?.data?.detail || "Invalid username or password.");
+      const detail = err.response?.data?.detail;
+      setError((Array.isArray(detail) ? detail[0] : detail) || "Invalid username or password.");
     } finally {
       setSubmitting(false);
     }

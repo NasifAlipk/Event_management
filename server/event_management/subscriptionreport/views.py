@@ -39,7 +39,6 @@ class SubscriptionReportView(APIView):
                 | Q(user__username__icontains=query)
                 | Q(user__email__icontains=query)
             )
-
         try:
             page = max(1, int(request.query_params.get("page", 1)))
         except (TypeError, ValueError):
