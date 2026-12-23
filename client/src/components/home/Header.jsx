@@ -75,7 +75,7 @@ export default function Header() {
               >
                 <Bot size={20} />
               </button>
-              <button
+              {/* <button
                 className="hidden text-white/80 hover:text-[#00ff85] sm:block"
                 aria-label="Notifications"
               >
@@ -86,7 +86,7 @@ export default function Header() {
                 aria-label="Messages"
               >
                 <MessageCircle size={20} />
-              </button>
+              </button> */}
               <div className="relative">
                 <button
                   onClick={() => setOpen(!open)}
