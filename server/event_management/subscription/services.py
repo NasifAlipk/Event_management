@@ -24,7 +24,6 @@ PURCHASE_RESTRICTION_DAYS = 30
 
 
 def subscription_purchase_status(user, now=None):
-    """Return whether a USER/ORGANIZER may start another paid plan purchase."""
     role = getattr(user, "role", None)
     User = get_user_model()
     if role not in (User.Role.USER, User.Role.ORGANIZER):
@@ -133,9 +132,13 @@ def usage_for_user(user):
     return {"plan": plan, "subscription": subscription, "usage": usage, "limits": limits}
 
 
+# the restriction function
 def limit_error(user, action):
+    # Using (info) (limit_error) know the user's plan
     info = usage_for_user(user)
+    # Monthly limit
     limit = info["limits"].get(action)
+    #already created
     current = info["usage"].get(action, 0)
     if limit is None or current < limit:
         return None
