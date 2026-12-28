@@ -133,6 +133,7 @@ class WalletOrderStatusView(APIView):
 class CreateStripeCheckoutSessionView(APIView):
     permission_classes = (IsAuthenticated,)
 
+
     def post(self, request):
         serializer = StripeSessionSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
