@@ -3,14 +3,18 @@ import {
   CalendarDays,
   Ticket,
   LogOut,
+  Menu,
+  X,
   UserRound,
   Wallet,
 } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useState } from "react";
 
 import { useAuth } from "../../../hooks/useAuth";
 
 export default function OrganizerProfileLayout() {
+  const [mobileOpen, setMobileOpen] = useState(false);
   const { logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -25,12 +29,41 @@ export default function OrganizerProfileLayout() {
   };
 
   return (
-    <aside className="hidden rounded-2xl border border-white/10 bg-[#171e2b] p-5 lg:block">
+    <>
+      <button
+        type="button"
+        onClick={() => setMobileOpen(true)}
+        aria-label="Open organizer menu"
+        aria-expanded={mobileOpen}
+        className="mb-4 inline-flex items-center gap-2 rounded-lg border border-white/15 bg-[#171e2b] px-4 py-2.5 text-sm font-semibold text-white shadow-sm lg:hidden"
+      >
+        <Menu size={18} />
+        Menu
+      </button>
+      {mobileOpen && (
+        <button
+          type="button"
+          aria-label="Close organizer menu"
+          onClick={() => setMobileOpen(false)}
+          className="fixed inset-0 z-40 bg-black/65 lg:hidden"
+        />
+      )}
+      <aside className={`${mobileOpen ? "fixed inset-y-0 left-0 z-50 block w-[min(18rem,85vw)] overflow-y-auto rounded-none shadow-2xl lg:static lg:z-auto lg:w-auto lg:overflow-visible lg:rounded-2xl lg:shadow-none" : "hidden lg:block"} rounded-2xl border border-white/10 bg-[#171e2b] p-5`}>
+        {mobileOpen && (
+          <button
+            type="button"
+            aria-label="Close organizer menu"
+            onClick={() => setMobileOpen(false)}
+            className="mb-4 ml-auto flex rounded-lg p-2 text-slate-300 hover:bg-white/10 lg:hidden"
+          >
+            <X size={20} />
+          </button>
+        )}
       <p className="text-xs uppercase tracking-[.25em] text-[#00ff85]">
         Organizer account
       </p>
 
-      <nav className="mt-7 flex list-none flex-col gap-2 p-0">
+      <nav onClick={() => setMobileOpen(false)} className="mt-7 flex list-none flex-col gap-2 p-0">
         <Link
           to="/profile"
           className={`flex w-full items-center gap-2 rounded-lg px-4 py-2.5 font-semibold ${
@@ -84,7 +117,8 @@ export default function OrganizerProfileLayout() {
           Logout
         </button>
       </nav>
-    </aside>
+      </aside>
+    </>
   );
 }
 
