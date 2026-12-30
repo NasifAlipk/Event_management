@@ -11,7 +11,7 @@ const pageTitles = {
   "/admin/profile": "Profile",
 };
 
-export default function Header({ onMenuClick }) {
+export default function Header({ onMenuClick, menuOpen = false }) {
   const { user } = useAuth();
   const location = useLocation();
   const [darkMode, setDarkMode] = useState(true);
@@ -26,7 +26,8 @@ export default function Header({ onMenuClick }) {
         <button
           type="button"
           onClick={onMenuClick}
-          aria-label="Open admin navigation"
+          aria-label={menuOpen ? "Close admin navigation" : "Open admin navigation"}
+          aria-expanded={menuOpen}
           className="grid h-10 w-10 place-items-center rounded-xl text-slate-300 hover:bg-white/10 md:hidden"
         >
           <Menu size={20} />
